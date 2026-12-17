@@ -50,7 +50,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   operator: [
     { label: "Overview", href: "/operator/dashboard", icon: "layout-dashboard" },
     {
-      label: "My Collections",
+      label: "My Assigned Requests",
       href: "/operator/requests",
       icon: "truck",
       badgeKey: "requests",

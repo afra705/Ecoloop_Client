@@ -1,5 +1,7 @@
 export type PickupRequestStatus =
   | "REQUESTED"
+  | "APPROVED"
+  | "REJECTED"
   | "ASSIGNED"
   | "SCHEDULED"
   | "COLLECTED"
@@ -17,6 +19,29 @@ export interface PickupRequestItem {
   estimatedFee: number;
   description?: string;
   wasteImageUrl?: string;
+}
+
+export interface AssignedOperatorSnapshot {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+}
+
+export interface AdminActionSnapshot {
+  id: string;
+  name: string;
+  email: string;
+  at: string;
+}
+
+export interface PickupRequestTimelineEntry {
+  action: string;
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+  note?: string;
+  timestamp: string;
 }
 
 export interface PickupRequestRecord {
@@ -44,8 +69,21 @@ export interface PickupRequestRecord {
   instructions?: string;
   status: PickupRequestStatus;
   paymentStatus: PaymentStatus;
+  operatorId?: string;
+  assignedOperator?: AssignedOperatorSnapshot;
+  approvedBy?: AdminActionSnapshot;
+  rejectedBy?: AdminActionSnapshot;
+  rejectionReason?: string;
+  timeline?: PickupRequestTimelineEntry[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminRequestsPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface CreatePickupRequestPayload {
@@ -141,13 +179,36 @@ export async function fetchMyPickupRequestById(
 export async function fetchAdminPickupRequests(params?: {
   search?: string;
   status?: string;
-}): Promise<PickupRequestRecord[]> {
+  paymentStatus?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  requests: PickupRequestRecord[];
+  pagination: AdminRequestsPagination;
+}> {
   const query = new URLSearchParams();
   if (params?.search?.trim()) {
     query.set("search", params.search.trim());
   }
   if (params?.status && params.status !== "all") {
     query.set("status", params.status);
+  }
+  if (params?.paymentStatus && params.paymentStatus !== "all") {
+    query.set("paymentStatus", params.paymentStatus);
+  }
+  if (params?.page) {
+    query.set("page", String(params.page));
+  }
+  if (params?.limit) {
+    query.set("limit", String(params.limit));
+  }
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
   }
 
   const qs = query.toString();
@@ -159,6 +220,136 @@ export async function fetchAdminPickupRequests(params?: {
     cache: "no-store",
   });
 
-  const data = await parseResponse<{ requests: PickupRequestRecord[] }>(res);
-  return data.requests;
+  return parseResponse<{
+    requests: PickupRequestRecord[];
+    pagination: AdminRequestsPagination;
+  }>(res);
+}
+
+export async function fetchAdminPickupRequestById(
+  id: string
+): Promise<PickupRequestRecord> {
+  const res = await fetch(`${API_BASE}/admin/requests/${id}`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function approveAdminPickupRequest(
+  id: string,
+  operatorId: string
+): Promise<PickupRequestRecord> {
+  const res = await fetch(`${API_BASE}/admin/requests/${id}/approve`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ operatorId }),
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function rejectAdminPickupRequest(
+  id: string,
+  reason: string
+): Promise<PickupRequestRecord> {
+  const res = await fetch(`${API_BASE}/admin/requests/${id}/reject`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ reason }),
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function reassignAdminPickupRequest(
+  id: string,
+  operatorId: string
+): Promise<PickupRequestRecord> {
+  const res = await fetch(`${API_BASE}/admin/requests/${id}/reassign`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ operatorId }),
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function deleteAdminPickupRequest(
+  id: string
+): Promise<{ deletedId: string }> {
+  const res = await fetch(`${API_BASE}/admin/requests/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  return parseResponse<{ deletedId: string }>(res);
+}
+
+export async function fetchOperatorPickupRequests(params?: {
+  search?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  requests: PickupRequestRecord[];
+  pagination: AdminRequestsPagination;
+}> {
+  const query = new URLSearchParams();
+  if (params?.search?.trim()) {
+    query.set("search", params.search.trim());
+  }
+  if (params?.status && params.status !== "all") {
+    query.set("status", params.status);
+  }
+  if (params?.page) {
+    query.set("page", String(params.page));
+  }
+  if (params?.limit) {
+    query.set("limit", String(params.limit));
+  }
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
+  }
+
+  const qs = query.toString();
+  const url = `${API_BASE}/operator/requests${qs ? `?${qs}` : ""}`;
+
+  const res = await fetch(url, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  return parseResponse<{
+    requests: PickupRequestRecord[];
+    pagination: AdminRequestsPagination;
+  }>(res);
+}
+
+export async function fetchOperatorPickupRequestById(
+  id: string
+): Promise<PickupRequestRecord> {
+  const res = await fetch(`${API_BASE}/operator/requests/${id}`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
 }

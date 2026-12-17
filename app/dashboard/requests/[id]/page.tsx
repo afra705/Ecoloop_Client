@@ -12,14 +12,8 @@ import {
   MapPin,
   Tags,
 } from "lucide-react";
-import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/app/components/ui/card";
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/components/ui/card";
+import { RequestTimeline } from "@/app/components/pickup/RequestTimeline";
 import {
   fetchMyPickupRequestById,
   type PickupRequestRecord,
@@ -109,6 +103,8 @@ function CustomerRequestDetailsContent() {
             </CardHeader>
 
             <CardContent className="space-y-6">
+              <RequestTimeline request={request} />
+
               {/* Pickup Details */}
               <dl className="grid grid-cols-1 gap-4 rounded-2xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs sm:grid-cols-3">
                 <div>
