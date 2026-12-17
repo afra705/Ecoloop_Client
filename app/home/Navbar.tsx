@@ -11,6 +11,7 @@ const navLinks = [
   { label: "About Us", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Categories", href: "/waste-categories" },
+  { label: "Pricing", href: "/pricing" },
 ];
 
 function LeafIcon({ className }: { className?: string }) {

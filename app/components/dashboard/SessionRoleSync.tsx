@@ -23,6 +23,14 @@ export function SessionRoleSync({ role }: { role: UserRole }) {
       return;
     }
 
+    const isBanned = Boolean(
+      (session.user as { banned?: boolean | null }).banned
+    );
+    if (isBanned) {
+      router.replace("/sign-in");
+      return;
+    }
+
     if (userRole !== role) {
       router.replace(ROLE_DASHBOARD_MAP[userRole ?? "customer"]);
     }

@@ -7,6 +7,7 @@ export interface WasteCategory {
   imageUrl: string;
   pricePerKg: number;
   status: CategoryStatus;
+  examples?: string[];
   usageCount: number;
   isUsed: boolean;
   createdAt: string;
@@ -59,6 +60,16 @@ async function parseResponse<T>(res: Response): Promise<T> {
   }
 
   return payload.data as T;
+}
+
+export async function fetchActiveCategories(): Promise<WasteCategory[]> {
+  const res = await fetch(`${API_BASE}/categories`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  const data = await parseResponse<{ categories: WasteCategory[] }>(res);
+  return data.categories;
 }
 
 export async function fetchAdminCategories(params?: {
@@ -118,6 +129,23 @@ export async function updateAdminCategory(
     method: "PATCH",
     credentials: "include",
     body: formData,
+  });
+
+  const data = await parseResponse<{ category: WasteCategory }>(res);
+  return data.category;
+}
+
+export async function updateAdminCategoryPrice(
+  id: string,
+  pricePerKg: number
+): Promise<WasteCategory> {
+  const res = await fetch(`${API_BASE}/admin/categories/${id}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({ pricePerKg }),
   });
 
   const data = await parseResponse<{ category: WasteCategory }>(res);

@@ -22,10 +22,10 @@ export async function proxy(request: NextRequest) {
 
     if (response.ok) {
       const session = (await response.json()) as {
-        user?: { role?: unknown };
+        user?: { role?: unknown; banned?: boolean | null };
       } | null;
 
-      if (session?.user) {
+      if (session?.user && !session.user.banned) {
         userRole = getRole(session.user);
       }
     }
