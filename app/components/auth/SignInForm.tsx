@@ -2,18 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 import { AuthInput } from "./AuthInput";
 import { AuthStatusAlert } from "./AuthStatusAlert";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import { LoaderIcon, LockIcon, MailIcon } from "./AuthIcons";
-
-export type UserRole = "customer" | "operator" | "admin";
-
-export const ROLE_DASHBOARD_MAP: Record<UserRole, string> = {
-  customer: "/dashboard",
-  operator: "/operator/dashboard",
-  admin: "/admin/dashboard",
-};
 
 interface SignInFormValues {
   email: string;
@@ -28,6 +23,7 @@ interface SignInFormErrors {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function SignInForm() {
+  const router = useRouter();
   const [values, setValues] = useState<SignInFormValues>({
     email: "",
     password: "",
@@ -83,14 +79,35 @@ export function SignInForm() {
 
     setIsLoading(true);
     try {
-      // TODO: Replace with Better Auth signIn.email({ email: values.email.trim(), password: values.password })
-      // After verified backend session retrieval, redirect based on verified server role via ROLE_DASHBOARD_MAP.
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      setStatus({
-        type: "info",
-        message:
-          "Sign-in form validated. Connect Better Auth backend endpoint to complete authentication and role-based redirect.",
+      const { error } = await authClient.signIn.email({
+        email: values.email.trim(),
+        password: values.password,
       });
+
+      if (error) {
+        setStatus({
+          type: "error",
+          message: error.message || "Invalid email or password.",
+        });
+        return;
+      }
+
+      // Read the freshly verified session so the redirect uses the server role.
+      const { data: session } = await authClient.getSession();
+      if (!session) {
+        setStatus({
+          type: "error",
+          message: "Signed in, but the session could not be verified.",
+        });
+        return;
+      }
+
+      setStatus({
+        type: "success",
+        message: "Signed in! Redirecting to your dashboard...",
+      });
+      router.push(ROLE_DASHBOARD_MAP[getRole(session.user)]);
+      router.refresh();
     } catch {
       setStatus({
         type: "error",

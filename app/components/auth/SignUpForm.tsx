@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { AuthInput } from "./AuthInput";
 import { AuthStatusAlert } from "./AuthStatusAlert";
 import { GoogleAuthButton } from "./GoogleAuthButton";
@@ -33,6 +35,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_CHAR_REGEX = /^[+\d\s()-]+$/;
 
 export function SignUpForm() {
+  const router = useRouter();
   const [values, setValues] = useState<SignUpFormValues>({
     fullName: "",
     email: "",
@@ -112,14 +115,46 @@ export function SignUpForm() {
 
     setIsLoading(true);
     try {
-      // TODO: Replace with Better Auth signUp.email({ name: values.fullName.trim(), email: values.email.trim(), password: values.password, phone: values.phone.trim() })
-      // Note: Public registration enforces Customer role server-side only; never pass a role from client input.
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      const payload = {
+        name: values.fullName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        phone: values.phone.trim(),
+      };
+
+      // Public sign-up never sends a role; the server always assigns "customer".
+      const { error } = await authClient.signUp.email(payload);
+
+      if (error) {
+        const isDuplicateEmail =
+          error.code === "USER_ALREADY_EXISTS" ||
+          /already exists/i.test(error.message ?? "");
+
+        if (isDuplicateEmail) {
+          setErrors((prev) => ({
+            ...prev,
+            email: "This email is already registered.",
+          }));
+          setStatus({
+            type: "error",
+            message: "An account with this email already exists.",
+          });
+        } else {
+          setStatus({
+            type: "error",
+            message:
+              error.message || "Unable to create your account right now.",
+          });
+        }
+        return;
+      }
+
       setStatus({
         type: "success",
-        message:
-          "Registration form validated! Connect the Better Auth endpoint to create your customer account.",
+        message: "Account created! Redirecting to your dashboard...",
       });
+      router.push("/dashboard");
+      router.refresh();
     } catch {
       setStatus({
         type: "error",
