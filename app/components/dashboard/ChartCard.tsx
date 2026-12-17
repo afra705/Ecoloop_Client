@@ -11,6 +11,9 @@ import {
 interface ChartCardProps {
   title: string;
   description: string;
+  badgeLabel?: string;
+  isEmpty?: boolean;
+  emptyMessage?: string;
   children: React.ReactNode;
   className?: string;
 }
@@ -18,6 +21,9 @@ interface ChartCardProps {
 export function ChartCard({
   title,
   description,
+  badgeLabel = "Live DB",
+  isEmpty = false,
+  emptyMessage = "No collection records available yet.",
   children,
   className = "",
 }: ChartCardProps) {
@@ -29,11 +35,17 @@ export function ChartCard({
           <CardDescription>{description}</CardDescription>
         </div>
         <Badge variant="outline" className="shrink-0">
-          Placeholder
+          {badgeLabel}
         </Badge>
       </CardHeader>
       <CardContent>
-        <div className="h-64 w-full">{children}</div>
+        {isEmpty ? (
+          <div className="flex h-64 w-full items-center justify-center rounded-xl border border-dashed border-[#064E3B]/15 bg-[#ECFDF5]/40 p-6 text-center text-xs font-medium text-[#065F46]/80">
+            {emptyMessage}
+          </div>
+        ) : (
+          <div className="h-64 w-full">{children}</div>
+        )}
       </CardContent>
     </Card>
   );

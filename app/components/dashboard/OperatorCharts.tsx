@@ -16,35 +16,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { OperatorAnalyticsData } from "@/lib/analytics-api";
 import { ChartCard } from "./ChartCard";
-
-const collectionStatsPlaceholder = [
-  { label: "W1", assigned: 0, completed: 0 },
-  { label: "W2", assigned: 0, completed: 0 },
-  { label: "W3", assigned: 0, completed: 0 },
-  { label: "W4", assigned: 0, completed: 0 },
-];
-
-const categoryDistributionPlaceholder = [
-  { name: "Organic", value: 1 },
-  { name: "Plastic", value: 1 },
-  { name: "Paper", value: 1 },
-  { name: "Metal", value: 1 },
-  { name: "E-Waste", value: 1 },
-];
-
-const weightTrendPlaceholder = [
-  { label: "Mon", weightKg: 0 },
-  { label: "Tue", weightKg: 0 },
-  { label: "Wed", weightKg: 0 },
-  { label: "Thu", weightKg: 0 },
-  { label: "Fri", weightKg: 0 },
-  { label: "Sat", weightKg: 0 },
-];
 
 const PIE_COLORS = ["#064E3B", "#065F46", "#047857", "#10B981", "#6EE7B7"];
 
-export function OperatorCharts() {
+interface OperatorChartsProps {
+  charts: OperatorAnalyticsData["charts"];
+}
+
+export function OperatorCharts({ charts }: OperatorChartsProps) {
   return (
     <section
       aria-label="Operator analytics charts"
@@ -52,23 +33,25 @@ export function OperatorCharts() {
     >
       <ChartCard
         title="Collection Statistics"
-        description="Assigned vs. completed pickups over recent periods"
+        description="Assigned vs. completed pickups by month"
+        isEmpty={charts.collectionStatistics.length === 0}
+        emptyMessage="No assigned pickup statistics available yet."
       >
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={collectionStatsPlaceholder}>
+          <BarChart data={charts.collectionStatistics}>
             <CartesianGrid strokeDasharray="3 3" stroke="#064E3B1A" />
-            <XAxis dataKey="label" stroke="#065F46" fontSize={12} />
+            <XAxis dataKey="month" stroke="#065F46" fontSize={12} />
             <YAxis stroke="#065F46" fontSize={12} allowDecimals={false} />
             <Tooltip />
             <Legend />
             <Bar
-              dataKey="assigned"
+              dataKey="totalRequests"
               name="Assigned"
               fill="#064E3B"
               radius={[6, 6, 0, 0]}
             />
             <Bar
-              dataKey="completed"
+              dataKey="completedRequests"
               name="Completed"
               fill="#047857"
               radius={[6, 6, 0, 0]}
@@ -79,23 +62,25 @@ export function OperatorCharts() {
 
       <ChartCard
         title="Waste Category Distribution"
-        description="Equal placeholder slices until category metrics load"
+        description="Collected waste weight (kg) across your assigned categories"
+        isEmpty={charts.wasteCategoryDistribution.length === 0}
+        emptyMessage="No collected waste category records available yet."
       >
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
-              data={categoryDistributionPlaceholder}
-              dataKey="value"
-              nameKey="name"
+              data={charts.wasteCategoryDistribution}
+              dataKey="totalWeightKg"
+              nameKey="categoryName"
               cx="50%"
               cy="50%"
               innerRadius={52}
               outerRadius={82}
               paddingAngle={3}
             >
-              {categoryDistributionPlaceholder.map((entry, idx) => (
+              {charts.wasteCategoryDistribution.map((entry, idx) => (
                 <Cell
-                  key={entry.name}
+                  key={entry.categoryName}
                   fill={PIE_COLORS[idx % PIE_COLORS.length]}
                 />
               ))}
@@ -108,18 +93,20 @@ export function OperatorCharts() {
 
       <ChartCard
         title="Total Collected Waste Weight"
-        description="Daily collected weight (kg) awaiting operator collection logs"
+        description="Monthly collected waste weight (kg) from your routes"
+        isEmpty={charts.collectedWasteWeight.length === 0}
+        emptyMessage="No collected waste weight records available yet."
         className="lg:col-span-2"
       >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={weightTrendPlaceholder}>
+          <AreaChart data={charts.collectedWasteWeight}>
             <CartesianGrid strokeDasharray="3 3" stroke="#064E3B1A" />
-            <XAxis dataKey="label" stroke="#065F46" fontSize={12} />
+            <XAxis dataKey="month" stroke="#065F46" fontSize={12} />
             <YAxis stroke="#065F46" fontSize={12} allowDecimals={false} />
             <Tooltip />
             <Area
               type="monotone"
-              dataKey="weightKg"
+              dataKey="totalWeightKg"
               name="Weight (kg)"
               stroke="#047857"
               fill="#047857"

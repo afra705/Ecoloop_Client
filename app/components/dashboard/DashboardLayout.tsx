@@ -23,8 +23,14 @@ import {
   Users,
   X,
 } from "lucide-react";
+import {
+  fetchAdminAnalytics,
+  fetchCustomerAnalytics,
+  fetchOperatorAnalytics,
+} from "@/lib/analytics-api";
 import { authClient } from "@/lib/auth-client";
 import type { UserRole } from "@/lib/roles";
+import { RequestPickupModal } from "../pickup/RequestPickupModal";
 import {
   ROLE_LABELS,
   ROLE_NAV_ITEMS,
@@ -52,9 +58,11 @@ const iconMap: Record<
 
 function SidebarNavLinks({
   role,
+  requestsCount,
   onNavigate,
 }: {
   role: UserRole;
+  requestsCount: number | null;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -92,7 +100,7 @@ function SidebarNavLinks({
               <span>{item.label}</span>
             </span>
 
-            {item.badge !== undefined && (
+            {item.badgeKey === "requests" && (
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                   active
@@ -100,7 +108,7 @@ function SidebarNavLinks({
                     : "bg-[#065F46] text-emerald-100"
                 }`}
               >
-                {item.badge}
+                {requestsCount !== null ? requestsCount : "—"}
               </span>
             )}
           </Link>
@@ -127,7 +135,42 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [isPickupModalOpen, setIsPickupModalOpen] = useState(false);
+  const [requestsCount, setRequestsCount] = useState<number | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadBadgeCount = async () => {
+      try {
+        if (role === "customer") {
+          const data = await fetchCustomerAnalytics();
+          if (!isCancelled) setRequestsCount(data.cards.totalRequests);
+        } else if (role === "admin") {
+          const data = await fetchAdminAnalytics();
+          if (!isCancelled)
+            setRequestsCount(data.cards.totalCollectionRequests);
+        } else {
+          const data = await fetchOperatorAnalytics();
+          if (!isCancelled) setRequestsCount(data.cards.totalAssigned);
+        }
+      } catch {
+        // Keep previous count if request fails
+      }
+    };
+
+    void loadBadgeCount();
+    const handleRefresh = () => {
+      void loadBadgeCount();
+    };
+    window.addEventListener("ecoloop:requests-updated", handleRefresh);
+
+    return () => {
+      isCancelled = true;
+      window.removeEventListener("ecoloop:requests-updated", handleRefresh);
+    };
+  }, [role]);
 
   const profileHref = ROLE_PROFILE_ROUTES[role];
   const userName = session?.user?.name ?? "EcoLoop User";
@@ -203,7 +246,11 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
           Menu
         </p>
         <Suspense fallback={null}>
-          <SidebarNavLinks role={role} onNavigate={onNavigate} />
+          <SidebarNavLinks
+            role={role}
+            requestsCount={requestsCount}
+            onNavigate={onNavigate}
+          />
         </Suspense>
       </nav>
 
@@ -211,14 +258,17 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
       <div className="shrink-0 space-y-3 border-t border-white/10 p-3">
         {/* Role Quick Action / Portal Status */}
         {role === "customer" ? (
-          <Link
-            href="/dashboard/request-pickup"
-            onClick={onNavigate}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#047857] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#047857]/90"
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              setIsPickupModalOpen(true);
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#047857]/90"
           >
             <PlusCircle className="h-4 w-4" />
             <span>New Pickup Request</span>
-          </Link>
+          </button>
         ) : (
           <div className="flex items-center gap-2.5 rounded-xl bg-[#065F46]/65 px-3 py-2.5">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
@@ -416,6 +466,13 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
         {/* Page Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
+
+      {role === "customer" && (
+        <RequestPickupModal
+          isOpen={isPickupModalOpen}
+          onClose={() => setIsPickupModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

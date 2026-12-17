@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
@@ -11,6 +12,7 @@ import {
   PlusCircle,
   Scale,
 } from "lucide-react";
+import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
 import { StatCard } from "@/app/components/dashboard/StatCard";
 import {
   Badge,
@@ -20,54 +22,118 @@ import {
   CardHeader,
   CardTitle,
 } from "@/app/components/ui/card";
-
-const customerStats = [
-  {
-    title: "Total Requests",
-    value: "—",
-    subtitle: "All pickup requests submitted",
-    icon: ClipboardList,
-  },
-  {
-    title: "Pending Requests",
-    value: "—",
-    subtitle: "Awaiting operator assignment",
-    icon: Clock,
-  },
-  {
-    title: "Scheduled Pickups",
-    value: "—",
-    subtitle: "Upcoming confirmed collections",
-    icon: CalendarClock,
-  },
-  {
-    title: "Completed Collections",
-    value: "—",
-    subtitle: "Successfully collected pickups",
-    icon: CheckCircle2,
-  },
-  {
-    title: "Total Waste Collected",
-    value: "— kg",
-    subtitle: "Cumulative verified weight",
-    icon: Scale,
-  },
-  {
-    title: "Total Amount Paid",
-    value: "—",
-    subtitle: "Completed service payments",
-    icon: CreditCard,
-  },
-];
-
-const statusOverviewItems = [
-  { label: "Pending", count: "—", variant: "amber" as const },
-  { label: "Assigned / Scheduled", count: "—", variant: "blue" as const },
-  { label: "Collected", count: "—", variant: "secondary" as const },
-  { label: "Completed", count: "—", variant: "default" as const },
-];
+import {
+  fetchCustomerAnalytics,
+  type CustomerAnalyticsData,
+} from "@/lib/analytics-api";
 
 export default function CustomerDashboardPage() {
+  const [analytics, setAnalytics] = useState<CustomerAnalyticsData | null>(
+    null
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isPickupModalOpen, setIsPickupModalOpen] = useState(false);
+
+  const refreshAnalytics = useCallback(() => {
+    fetchCustomerAnalytics()
+      .then((data) => {
+        setAnalytics(data);
+        setErrorMessage(null);
+      })
+      .catch(() => {
+        // Keep current dashboard metrics if background refresh fails
+      });
+  }, []);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    fetchCustomerAnalytics()
+      .then((data) => {
+        if (!isCancelled) {
+          setAnalytics(data);
+          setErrorMessage(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCancelled) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to load customer dashboard metrics."
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  const cards = analytics?.cards;
+  const customerStats = [
+    {
+      title: "Total Requests",
+      value: cards ? String(cards.totalRequests) : "—",
+      subtitle: "All pickup requests submitted",
+      icon: ClipboardList,
+    },
+    {
+      title: "Pending Requests",
+      value: cards ? String(cards.pendingRequests) : "—",
+      subtitle: "Awaiting operator assignment",
+      icon: Clock,
+    },
+    {
+      title: "Scheduled Pickups",
+      value: cards ? String(cards.scheduledPickups) : "—",
+      subtitle: "Upcoming confirmed collections",
+      icon: CalendarClock,
+    },
+    {
+      title: "Completed Collections",
+      value: cards ? String(cards.completedCollections) : "—",
+      subtitle: "Successfully collected pickups",
+      icon: CheckCircle2,
+    },
+    {
+      title: "Total Waste Collected",
+      value: cards ? `${cards.totalWasteCollectedKg} kg` : "— kg",
+      subtitle: "Cumulative verified weight",
+      icon: Scale,
+    },
+    {
+      title: "Total Amount Paid",
+      value: cards ? `$${cards.totalAmountPaid.toFixed(2)}` : "—",
+      subtitle: "Completed service payments",
+      icon: CreditCard,
+    },
+  ];
+
+  const statusOverviewItems = [
+    {
+      label: "Pending",
+      count: cards ? String(cards.pendingRequests) : "—",
+      variant: "amber" as const,
+    },
+    {
+      label: "Assigned / Scheduled",
+      count: cards ? String(cards.scheduledPickups) : "—",
+      variant: "blue" as const,
+    },
+    {
+      label: "Completed",
+      count: cards ? String(cards.completedCollections) : "—",
+      variant: "default" as const,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
@@ -83,14 +149,22 @@ export default function CustomerDashboardPage() {
           </p>
         </div>
 
-        <Link
-          href="/dashboard/request-pickup"
+        <button
+          type="button"
+          onClick={() => setIsPickupModalOpen(true)}
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]"
         >
           <PlusCircle className="h-4 w-4" />
           <span>Request Pickup</span>
-        </Link>
+        </button>
       </div>
+
+      {errorMessage && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
 
       {/* 6 Overview Cards */}
       <section aria-label="Customer overview metrics">
@@ -99,7 +173,7 @@ export default function CustomerDashboardPage() {
             <StatCard
               key={stat.title}
               title={stat.title}
-              value={stat.value}
+              value={isLoading ? "..." : stat.value}
               subtitle={stat.subtitle}
               icon={stat.icon}
             />
@@ -136,16 +210,40 @@ export default function CustomerDashboardPage() {
                     <th className="py-2.5">Status</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="py-10 text-center text-sm text-[#065F46]/75"
-                    >
-                      No collection requests loaded yet. Recent requests will
-                      appear here once connected to the pickup requests API.
-                    </td>
-                  </tr>
+                <tbody className="divide-y divide-[#064E3B]/10">
+                  {!analytics || analytics.recentRequests.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-10 text-center text-sm text-[#065F46]/75"
+                      >
+                        {isLoading
+                          ? "Loading your recent collection requests..."
+                          : "No collection requests submitted yet."}
+                      </td>
+                    </tr>
+                  ) : (
+                    analytics.recentRequests.map((req) => (
+                      <tr key={req.id}>
+                        <td className="py-3 pr-4 font-mono text-xs text-[#064E3B]">
+                          {req.id.slice(-8)}
+                        </td>
+                        <td className="py-3 pr-4 font-semibold text-[#064E3B]">
+                          {req.categoryName}
+                        </td>
+                        <td className="py-3 pr-4 text-xs text-[#065F46]/80">
+                          {req.scheduledDate
+                            ? new Date(req.scheduledDate).toLocaleDateString()
+                            : "—"}
+                        </td>
+                        <td className="py-3">
+                          <Badge variant="outline" className="capitalize">
+                            {req.status}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -168,16 +266,19 @@ export default function CustomerDashboardPage() {
               >
                 <Badge variant={item.variant}>{item.label}</Badge>
                 <span className="text-sm font-bold text-[#064E3B]">
-                  {item.count}
+                  {isLoading ? "..." : item.count}
                 </span>
               </div>
             ))}
-            <p className="pt-1 text-[11px] text-[#065F46]/70">
-              Placeholder status counters — awaiting live API data.
-            </p>
           </CardContent>
         </Card>
       </section>
+
+      <RequestPickupModal
+        isOpen={isPickupModalOpen}
+        onClose={() => setIsPickupModalOpen(false)}
+        onSuccess={refreshAnalytics}
+      />
     </div>
   );
 }

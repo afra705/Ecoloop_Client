@@ -10,6 +10,7 @@ import {
   Tags,
 } from "lucide-react";
 import Navbar from "@/app/home/Navbar";
+import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
 import { Badge, Card, CardContent } from "@/app/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -25,6 +26,10 @@ export default function PricingPage() {
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pickupModalCategoryId, setPickupModalCategoryId] = useState<
+    string | undefined
+  >(undefined);
+  const [isPickupModalOpen, setIsPickupModalOpen] = useState(false);
 
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
@@ -73,7 +78,7 @@ export default function PricingPage() {
     };
   }, []);
 
-  const handleRequestPickup = () => {
+  const handleRequestPickup = (categoryId?: string) => {
     if (!session?.user) {
       router.push("/sign-in");
       return;
@@ -81,7 +86,8 @@ export default function PricingPage() {
 
     const role = getRole(session.user);
     if (role === "customer") {
-      router.push("/dashboard/request-pickup");
+      setPickupModalCategoryId(categoryId);
+      setIsPickupModalOpen(true);
       return;
     }
 
@@ -213,7 +219,7 @@ export default function PricingPage() {
 
                       <button
                         type="button"
-                        onClick={handleRequestPickup}
+                        onClick={() => handleRequestPickup(category.id)}
                         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]"
                       >
                         <span>Request Pickup</span>
@@ -227,6 +233,12 @@ export default function PricingPage() {
           )}
         </section>
       </main>
+
+      <RequestPickupModal
+        isOpen={isPickupModalOpen}
+        initialCategoryId={pickupModalCategoryId}
+        onClose={() => setIsPickupModalOpen(false)}
+      />
     </div>
   );
 }

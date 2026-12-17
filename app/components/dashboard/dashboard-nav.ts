@@ -14,7 +14,7 @@ export interface NavItem {
     | "credit-card"
     | "user"
     | "truck";
-  badge?: string;
+  badgeKey?: "requests";
 }
 
 export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
@@ -24,7 +24,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       label: "Collection Requests",
       href: "/admin/requests",
       icon: "clipboard-list",
-      badge: "0",
+      badgeKey: "requests",
     },
     { label: "Waste Categories", href: "/admin/categories", icon: "tags" },
     { label: "Pricing", href: "/admin/pricing", icon: "dollar-sign" },
@@ -42,7 +42,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       label: "My Requests",
       href: "/dashboard/requests",
       icon: "clipboard-list",
-      badge: "0",
+      badgeKey: "requests",
     },
     { label: "Payments", href: "/dashboard/payments", icon: "credit-card" },
     { label: "My Profile", href: "/dashboard/profile", icon: "user" },
@@ -53,7 +53,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       label: "My Collections",
       href: "/operator/requests",
       icon: "truck",
-      badge: "0",
+      badgeKey: "requests",
     },
     {
       label: "Recycling Records",
