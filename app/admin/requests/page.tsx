@@ -59,6 +59,9 @@ const STATUS_BADGE_MAP: Record<
   ASSIGNED: "blue",
   SCHEDULED: "blue",
   COLLECTED: "secondary",
+  AWAITING_PAYMENT: "amber",
+  PAID: "secondary",
+  RECYCLING: "blue",
   COMPLETED: "default",
   REJECTED: "outline",
   CANCELLED: "outline",
@@ -455,6 +458,9 @@ export default function AdminRequestsPage() {
               <option value="ASSIGNED">ASSIGNED</option>
               <option value="SCHEDULED">SCHEDULED</option>
               <option value="COLLECTED">COLLECTED</option>
+              <option value="AWAITING_PAYMENT">AWAITING_PAYMENT</option>
+              <option value="PAID">PAID</option>
+              <option value="RECYCLING">RECYCLING</option>
               <option value="COMPLETED">COMPLETED</option>
               <option value="CANCELLED">CANCELLED</option>
             </select>
@@ -470,7 +476,9 @@ export default function AdminRequestsPage() {
             >
               <option value="all">All Payment Statuses</option>
               <option value="UNPAID">UNPAID</option>
+              <option value="PENDING">PENDING</option>
               <option value="PAID">PAID</option>
+              <option value="FAILED">FAILED</option>
             </select>
 
             <select
@@ -998,6 +1006,84 @@ export default function AdminRequestsPage() {
                         <span>Reject Request</span>
                       </button>
                     </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Waste Sorting & Recycling Records */}
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold tracking-wider text-[#065F46]/75 uppercase">
+                    Waste Sorting &amp; Recycling Records
+                  </h4>
+                  <Badge variant={STATUS_BADGE_MAP[viewingRequest.status] ?? "outline"}>
+                    Overall: {viewingRequest.status}
+                  </Badge>
+                </div>
+
+                {Array.isArray(viewingRequest.recyclingRecords) &&
+                viewingRequest.recyclingRecords.length > 0 ? (
+                  <div className="overflow-x-auto rounded-xl border border-[#064E3B]/10">
+                    <table className="w-full min-w-[680px] text-left text-xs">
+                      <thead className="bg-[#ECFDF5]/60 text-[11px] font-bold text-[#064E3B] uppercase">
+                        <tr>
+                          <th className="px-3.5 py-2.5">Category</th>
+                          <th className="px-3.5 py-2.5 text-right">Actual (kg)</th>
+                          <th className="px-3.5 py-2.5 text-right">Recyclable (kg)</th>
+                          <th className="px-3.5 py-2.5 text-right">Non-Recyclable (kg)</th>
+                          <th className="px-3.5 py-2.5">Recycling Center</th>
+                          <th className="px-3.5 py-2.5">Notes</th>
+                          <th className="px-3.5 py-2.5">Status</th>
+                          <th className="px-3.5 py-2.5">Processed Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#064E3B]/10 bg-white">
+                        {viewingRequest.recyclingRecords.map((rec) => (
+                          <tr key={rec.categoryId}>
+                            <td className="px-3.5 py-2.5 font-semibold text-[#064E3B]">
+                              {rec.categoryName}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right text-[#065F46]">
+                              {rec.actualCollectedWeightKg} kg
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right font-semibold text-[#047857]">
+                              {rec.status === "PROCESSED"
+                                ? `${rec.recycledWeightKg ?? 0} kg`
+                                : "—"}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right text-[#065F46]">
+                              {rec.status === "PROCESSED"
+                                ? `${rec.nonRecycledWeightKg ?? 0} kg`
+                                : "—"}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-[#065F46]">
+                              {rec.recyclingCenterName || "—"}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-[#065F46]">
+                              {rec.notes || "—"}
+                            </td>
+                            <td className="px-3.5 py-2.5">
+                              <Badge
+                                variant={
+                                  rec.status === "PROCESSED" ? "default" : "amber"
+                                }
+                              >
+                                {rec.status}
+                              </Badge>
+                            </td>
+                            <td className="px-3.5 py-2.5 text-[11px] text-[#065F46]/80">
+                              {rec.processedAt
+                                ? new Date(rec.processedAt).toLocaleString()
+                                : "Pending"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/35 p-4 text-xs text-[#065F46]/80">
+                    Recycling processing starts after customer payment is verified (status: PAID).
                   </div>
                 )}
               </div>

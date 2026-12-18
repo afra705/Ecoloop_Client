@@ -55,8 +55,10 @@ function buildTimelineSteps(request: PickupRequestRecord): TimelineStep[] {
     currentStepIndex = 2; // Approved done, Scheduled in progress
   } else if (status === "SCHEDULED") {
     currentStepIndex = 3; // Scheduled done, Collected in progress
-  } else if (status === "COLLECTED") {
-    currentStepIndex = paymentStatus === "PAID" ? 6 : 4; // Collected done; Payment due in progress (or Completed if paid)
+  } else if (status === "COLLECTED" || status === "AWAITING_PAYMENT") {
+    currentStepIndex = paymentStatus === "PAID" ? 5 : 4; // Collected done; Payment due in progress (or Paid if already paid)
+  } else if (status === "PAID" || status === "RECYCLING") {
+    currentStepIndex = 5; // Stops at Paid until Operator completes recycling
   } else if (status === "COMPLETED") {
     currentStepIndex = 7; // All 7 steps completed
   }

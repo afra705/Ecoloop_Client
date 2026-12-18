@@ -119,7 +119,7 @@ export default function AdminPricingPage() {
           Waste Category Pricing Management
         </h2>
         <p className="mt-1 text-sm text-[#065F46]/80">
-          Update per-kilogram collection rates (৳/kg) directly. Changes apply
+          Update per-kilogram collection rates ($/kg) directly. Changes apply
           immediately to public pricing and new pickup requests while preserving
           historical request snapshots.
         </p>
@@ -210,7 +210,7 @@ export default function AdminPricingPage() {
                   <tr className="border-b border-[#064E3B]/10 text-xs font-semibold tracking-wide text-[#065F46]/75 uppercase">
                     <th className="py-3 pr-4">Category Image</th>
                     <th className="py-3 pr-4">Category Name</th>
-                    <th className="py-3 pr-4">Current Price (৳/kg)</th>
+                    <th className="py-3 pr-4">Current Price ($/kg)</th>
                     <th className="py-3 pr-4">New Price</th>
                     <th className="py-3 pr-4">Status</th>
                     <th className="py-3 text-right">Action</th>
@@ -260,7 +260,7 @@ export default function AdminPricingPage() {
                         <td className="py-3.5 pr-4">
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs font-semibold text-[#065F46]">
-                              ৳
+                              $
                             </span>
                             <input
                               type="number"

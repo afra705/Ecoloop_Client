@@ -21,7 +21,25 @@ import {
 import {
   fetchMyPickupRequests,
   type PickupRequestRecord,
+  type PickupRequestStatus,
 } from "@/lib/pickup-requests-api";
+
+const STATUS_BADGE_MAP: Record<
+  PickupRequestStatus,
+  "default" | "secondary" | "outline" | "amber" | "blue"
+> = {
+  REQUESTED: "amber",
+  APPROVED: "blue",
+  ASSIGNED: "blue",
+  SCHEDULED: "blue",
+  COLLECTED: "secondary",
+  AWAITING_PAYMENT: "amber",
+  PAID: "secondary",
+  RECYCLING: "blue",
+  COMPLETED: "default",
+  REJECTED: "outline",
+  CANCELLED: "outline",
+};
 
 export default function CustomerRequestsPage() {
   const [requests, setRequests] = useState<PickupRequestRecord[]>([]);
@@ -135,7 +153,7 @@ export default function CustomerRequestsPage() {
                     <th className="py-3 pr-4">Categories</th>
                     <th className="py-3 pr-4">Area</th>
                     <th className="py-3 pr-4">Preferred Date</th>
-                    <th className="py-3 pr-4">Est. Fee</th>
+                    <th className="py-3 pr-4">Collection Fee (USD)</th>
                     <th className="py-3 pr-4">Status</th>
                     <th className="py-3 text-right">Details</th>
                   </tr>
@@ -155,11 +173,29 @@ export default function CustomerRequestsPage() {
                       <td className="py-3.5 pr-4 text-xs text-[#065F46]/85">
                         {req.preferredDate} • {req.timeSlot}
                       </td>
-                      <td className="py-3.5 pr-4 font-semibold text-[#047857]">
-                        ${req.totalEstimatedFee.toFixed(2)}
+                      <td className="py-3.5 pr-4 text-xs font-semibold text-[#047857]">
+                        {req.finalFee !== undefined ? (
+                          <div>
+                            <p className="font-bold text-[#047857]">
+                              Final: ${req.finalFee.toFixed(2)}
+                            </p>
+                            <p className="text-[11px] font-normal text-[#065F46]/70">
+                              Est: ${req.totalEstimatedFee.toFixed(2)}
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <p>Est: ${req.totalEstimatedFee.toFixed(2)}</p>
+                            <p className="text-[11px] font-normal text-[#065F46]/70">
+                              Final pending
+                            </p>
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 pr-4">
-                        <Badge variant="amber">{req.status}</Badge>
+                        <Badge variant={STATUS_BADGE_MAP[req.status] ?? "amber"}>
+                          {req.status}
+                        </Badge>
                       </td>
                       <td className="py-3.5 text-right">
                         <Link

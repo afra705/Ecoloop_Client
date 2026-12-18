@@ -5,10 +5,36 @@ export type PickupRequestStatus =
   | "ASSIGNED"
   | "SCHEDULED"
   | "COLLECTED"
+  | "AWAITING_PAYMENT"
+  | "PAID"
+  | "RECYCLING"
   | "COMPLETED"
   | "CANCELLED";
 
-export type PaymentStatus = "UNPAID" | "PAID";
+export type PaymentStatus = "UNPAID" | "PENDING" | "PAID" | "FAILED";
+
+export type RecyclingProcessingStatus = "PENDING" | "PROCESSED";
+
+export interface RecyclingRecordItem {
+  id?: string;
+  requestId: string;
+  requestNumber: string;
+  categoryId: string;
+  categoryName: string;
+  categoryImage?: string;
+  actualCollectedWeightKg: number;
+  recycledWeightKg?: number;
+  nonRecycledWeightKg?: number;
+  recyclingCenterId?: string;
+  recyclingCenterName?: string;
+  notes?: string;
+  status: RecyclingProcessingStatus;
+  operatorId?: string;
+  processedByName?: string;
+  processedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
 
 export interface PickupRequestItem {
   categoryId: string;
@@ -17,8 +43,66 @@ export interface PickupRequestItem {
   estimatedWeightKg: number;
   pricePerKg: number;
   estimatedFee: number;
+  actualWeightKg?: number;
+  actualFee?: number;
   description?: string;
   wasteImageUrl?: string;
+}
+
+export interface CollectionRecordSnapshot {
+  collectionDate: string;
+  collectedAt: string;
+  collectedBy: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  totalActualWeightKg: number;
+  totalActualFee: number;
+  proofImageUrl?: string;
+  notes?: string;
+}
+
+export interface FinalFeeBreakdownItem {
+  categoryId: string;
+  categoryName: string;
+  categoryImage?: string;
+  actualWeightKg: number;
+  pricePerKg: number;
+  subtotal: number;
+}
+
+export interface FinalFeeSnapshot {
+  finalFee: number;
+  currency: "USD";
+  totalActualWeightKg: number;
+  breakdown: FinalFeeBreakdownItem[];
+  calculatedAt: string;
+  confirmedAt: string;
+  confirmedBy: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface CalculatedFinalFeeSummary {
+  requestId: string;
+  requestNumber: string;
+  status: PickupRequestStatus;
+  paymentStatus: PaymentStatus;
+  currency: "USD";
+  totalActualWeightKg: number;
+  finalFee: number;
+  breakdown: FinalFeeBreakdownItem[];
+  calculatedAt: string;
+  isConfirmed: boolean;
+  confirmedAt?: string;
+  confirmedBy?: {
+    id: string;
+    name: string;
+    email: string;
+  };
 }
 
 export interface AssignedOperatorSnapshot {
@@ -74,6 +158,23 @@ export interface PickupRequestRecord {
   approvedBy?: AdminActionSnapshot;
   rejectedBy?: AdminActionSnapshot;
   rejectionReason?: string;
+  confirmedDate?: string;
+  confirmedTimeSlot?: string;
+  scheduledAt?: string;
+  scheduledBy?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  actualWeightKg?: number;
+  collection?: CollectionRecordSnapshot;
+  finalFee?: number;
+  feeCurrency?: "USD";
+  finalFeeCalculatedAt?: string;
+  finalFeeDetails?: FinalFeeSnapshot;
+  paidAt?: string;
+  completedAt?: string;
+  recyclingRecords?: RecyclingRecordItem[];
   timeline?: PickupRequestTimelineEntry[];
   createdAt: string;
   updatedAt: string;
@@ -349,6 +450,96 @@ export async function fetchOperatorPickupRequestById(
     credentials: "include",
     cache: "no-store",
   });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function scheduleOperatorPickupRequest(
+  id: string,
+  input: { confirmedDate: string; confirmedTimeSlot: string }
+): Promise<PickupRequestRecord> {
+  const res = await fetch(`${API_BASE}/operator/requests/${id}/schedule`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function recordOperatorWasteCollection(
+  id: string,
+  input: {
+    items: Array<{ categoryId: string; actualWeightKg: number }>;
+    collectionDate: string;
+    notes?: string;
+    proofImageUrl?: string;
+    imageFile?: File | null;
+  }
+): Promise<PickupRequestRecord> {
+  if (input.imageFile) {
+    const formData = new FormData();
+    formData.append("items", JSON.stringify(input.items));
+    formData.append("collectionDate", input.collectionDate);
+    if (input.notes?.trim()) {
+      formData.append("notes", input.notes.trim());
+    }
+    formData.append("image", input.imageFile);
+
+    const res = await fetch(`${API_BASE}/operator/requests/${id}/collect`, {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    });
+
+    const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+    return data.request;
+  }
+
+  const res = await fetch(`${API_BASE}/operator/requests/${id}/collect`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      items: input.items,
+      collectionDate: input.collectionDate,
+      ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
+      ...(input.proofImageUrl ? { proofImageUrl: input.proofImageUrl } : {}),
+    }),
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function fetchOperatorFinalFee(
+  id: string
+): Promise<CalculatedFinalFeeSummary> {
+  const res = await fetch(`${API_BASE}/operator/requests/${id}/final-fee`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  const data = await parseResponse<{
+    finalFeeSummary: CalculatedFinalFeeSummary;
+  }>(res);
+  return data.finalFeeSummary;
+}
+
+export async function confirmOperatorFinalFee(
+  id: string
+): Promise<PickupRequestRecord> {
+  const res = await fetch(
+    `${API_BASE}/operator/requests/${id}/confirm-final-fee`,
+    {
+      method: "POST",
+      credentials: "include",
+    }
+  );
 
   const data = await parseResponse<{ request: PickupRequestRecord }>(res);
   return data.request;

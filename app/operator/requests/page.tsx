@@ -37,6 +37,9 @@ const STATUS_BADGE_MAP: Record<
   ASSIGNED: "blue",
   SCHEDULED: "blue",
   COLLECTED: "secondary",
+  AWAITING_PAYMENT: "amber",
+  PAID: "secondary",
+  RECYCLING: "blue",
   COMPLETED: "default",
   REJECTED: "outline",
   CANCELLED: "outline",
@@ -213,6 +216,9 @@ export default function OperatorRequestsPage() {
               <option value="ASSIGNED">ASSIGNED</option>
               <option value="SCHEDULED">SCHEDULED</option>
               <option value="COLLECTED">COLLECTED</option>
+              <option value="AWAITING_PAYMENT">AWAITING_PAYMENT</option>
+              <option value="PAID">PAID</option>
+              <option value="RECYCLING">RECYCLING</option>
               <option value="COMPLETED">COMPLETED</option>
             </select>
 

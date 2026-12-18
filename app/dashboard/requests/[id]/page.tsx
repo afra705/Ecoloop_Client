@@ -7,17 +7,41 @@ import {
   AlertCircle,
   ArrowLeft,
   Calendar,
+  CheckCircle2,
   Clock,
+  CreditCard,
+  DollarSign,
   Loader2,
   MapPin,
+  Receipt,
+  Recycle,
   Tags,
 } from "lucide-react";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { RequestTimeline } from "@/app/components/pickup/RequestTimeline";
+import { createStripeCheckoutSession } from "@/lib/payments-api";
 import {
   fetchMyPickupRequestById,
   type PickupRequestRecord,
+  type PickupRequestStatus,
 } from "@/lib/pickup-requests-api";
+
+const STATUS_BADGE_MAP: Record<
+  PickupRequestStatus,
+  "default" | "secondary" | "outline" | "amber" | "blue"
+> = {
+  REQUESTED: "amber",
+  APPROVED: "blue",
+  ASSIGNED: "blue",
+  SCHEDULED: "blue",
+  COLLECTED: "secondary",
+  AWAITING_PAYMENT: "amber",
+  PAID: "secondary",
+  RECYCLING: "blue",
+  COMPLETED: "default",
+  REJECTED: "outline",
+  CANCELLED: "outline",
+};
 
 function CustomerRequestDetailsContent() {
   const params = useParams<{ id: string }>();
@@ -25,6 +49,8 @@ function CustomerRequestDetailsContent() {
   const [request, setRequest] = useState<PickupRequestRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isInitiatingPayment, setIsInitiatingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!requestId) return;
@@ -56,6 +82,29 @@ function CustomerRequestDetailsContent() {
       isCancelled = true;
     };
   }, [requestId]);
+
+  const handlePayNow = async () => {
+    if (!request || isInitiatingPayment) return;
+    setIsInitiatingPayment(true);
+    setPaymentError(null);
+
+    try {
+      const session = await createStripeCheckoutSession(request.id);
+      window.location.href = session.checkoutUrl;
+    } catch (error) {
+      setPaymentError(
+        error instanceof Error
+          ? error.message
+          : "Unable to initiate Stripe payment. Please try again."
+      );
+      setIsInitiatingPayment(false);
+    }
+  };
+
+  const canPayNow =
+    request !== null &&
+    request.status === "AWAITING_PAYMENT" &&
+    request.paymentStatus !== "PAID";
 
   return (
     <div className="space-y-6">
@@ -97,8 +146,16 @@ function CustomerRequestDetailsContent() {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="amber">{request.status}</Badge>
-                <Badge variant="outline">{request.paymentStatus}</Badge>
+                <Badge variant={STATUS_BADGE_MAP[request.status] ?? "amber"}>
+                  {request.status}
+                </Badge>
+                <Badge
+                  variant={
+                    request.paymentStatus === "PAID" ? "default" : "outline"
+                  }
+                >
+                  {request.paymentStatus}
+                </Badge>
               </div>
             </CardHeader>
 
@@ -153,7 +210,7 @@ function CustomerRequestDetailsContent() {
               {/* Saved Category Snapshots */}
               <div>
                 <h4 className="mb-3 text-xs font-semibold tracking-wider text-[#065F46]/75 uppercase">
-                  Waste Categories (Saved Price Snapshots)
+                  Estimated Waste Categories (Saved Price Snapshots)
                 </h4>
                 <div className="divide-y divide-[#064E3B]/10 rounded-2xl border border-[#064E3B]/10">
                   {request.items.map((item) => {
@@ -180,8 +237,8 @@ function CustomerRequestDetailsContent() {
                               {item.categoryName}
                             </p>
                             <p className="text-xs text-[#065F46]/80">
-                              {item.estimatedWeightKg} kg × ${item.pricePerKg} /
-                              kg
+                              Estimated: {item.estimatedWeightKg} kg × $
+                              {item.pricePerKg.toFixed(2)} / kg
                             </p>
                             {item.description && (
                               <p className="mt-0.5 text-xs text-[#065F46]/70">
@@ -192,7 +249,7 @@ function CustomerRequestDetailsContent() {
                         </div>
 
                         <p className="text-sm font-bold text-[#064E3B]">
-                          ${item.estimatedFee.toFixed(2)}
+                          ${item.estimatedFee.toFixed(2)} USD
                         </p>
                       </div>
                     );
@@ -202,11 +259,315 @@ function CustomerRequestDetailsContent() {
                     <span className="text-xs font-semibold text-[#065F46]">
                       Total Estimated Fee ({request.totalEstimatedWeightKg} kg)
                     </span>
-                    <span className="text-lg font-bold text-[#047857]">
-                      ${request.totalEstimatedFee.toFixed(2)}
+                    <span className="text-base font-bold text-[#064E3B]">
+                      ${request.totalEstimatedFee.toFixed(2)} USD
                     </span>
                   </div>
                 </div>
+              </div>
+
+              {/* Final Collection Fee (USD) */}
+              <div>
+                <h4 className="mb-3 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#065F46]/75 uppercase">
+                  <Receipt className="h-3.5 w-3.5 text-[#047857]" />
+                  <span>Final Collection Fee Breakdown (USD)</span>
+                </h4>
+
+                {request.finalFeeDetails ? (
+                  <div className="overflow-hidden rounded-2xl border border-[#047857]/25 bg-white shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#064E3B]/10 bg-[#ECFDF5]/50 px-4 py-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-3 text-[#065F46]">
+                        <span>
+                          Request:{" "}
+                          <strong className="font-mono text-[#064E3B]">
+                            #{request.requestNumber}
+                          </strong>
+                        </span>
+                        <span>
+                          Status:{" "}
+                          <strong className="text-[#064E3B]">
+                            {request.status}
+                          </strong>
+                        </span>
+                        <span>
+                          Payment:{" "}
+                          <strong className="text-[#064E3B]">
+                            {request.paymentStatus}
+                          </strong>
+                        </span>
+                      </div>
+                      <span className="text-[#065F46]/80">
+                        Calculated:{" "}
+                        {new Date(
+                          request.finalFeeDetails.calculatedAt
+                        ).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[520px] text-left text-xs">
+                        <thead className="border-b border-[#064E3B]/10 bg-white text-[11px] font-bold text-[#065F46]/75 uppercase">
+                          <tr>
+                            <th className="px-4 py-3">Category</th>
+                            <th className="px-4 py-3 text-right">
+                              Actual Weight (kg)
+                            </th>
+                            <th className="px-4 py-3 text-right">
+                              Saved Price / kg
+                            </th>
+                            <th className="px-4 py-3 text-right">
+                              Subtotal (USD)
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#064E3B]/10">
+                          {request.finalFeeDetails.breakdown.map((item) => (
+                            <tr key={item.categoryId}>
+                              <td className="px-4 py-3 font-semibold text-[#064E3B]">
+                                {item.categoryName}
+                              </td>
+                              <td className="px-4 py-3 text-right text-[#065F46]">
+                                {item.actualWeightKg} kg
+                              </td>
+                              <td className="px-4 py-3 text-right text-[#065F46]">
+                                ${item.pricePerKg.toFixed(2)} / kg
+                              </td>
+                              <td className="px-4 py-3 text-right font-bold text-[#064E3B]">
+                                ${item.subtotal.toFixed(2)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#064E3B]/10 bg-[#ECFDF5]/70 px-4 py-4">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#064E3B]">
+                        <DollarSign className="h-4 w-4 text-[#047857]" />
+                        <span>
+                          Final Collection Fee (
+                          {request.finalFeeDetails.totalActualWeightKg} kg
+                          actual)
+                        </span>
+                      </div>
+                      <span className="text-xl font-extrabold text-[#047857]">
+                        ${request.finalFeeDetails.finalFee.toFixed(2)} USD
+                      </span>
+                    </div>
+
+                    {/* Customer Payment Action / Verified Status */}
+                    {canPayNow && (
+                      <div className="border-t border-[#064E3B]/10 bg-white p-4">
+                        {paymentError && (
+                          <div className="mb-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+                            <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                            <span>{paymentError}</span>
+                          </div>
+                        )}
+
+                        {request.paymentStatus === "FAILED" && (
+                          <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                            <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />
+                            <span>
+                              Your previous payment attempt failed or was
+                              cancelled. You can retry securely via Stripe
+                              Checkout.
+                            </span>
+                          </div>
+                        )}
+
+                        {request.paymentStatus === "PENDING" && (
+                          <div className="mb-3 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900">
+                            <Clock className="h-4 w-4 shrink-0 text-blue-700" />
+                            <span>
+                              A payment attempt is currently pending Stripe
+                              verification. If you cancelled Checkout, click Pay
+                              Now to start a new session.
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <div className="text-xs text-[#065F46]">
+                            <p className="font-bold text-[#064E3B]">
+                              Ready for Payment via Stripe
+                            </p>
+                            <p className="mt-0.5">
+                              Amount is verified on the server from your actual
+                              collected weights.
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => void handlePayNow()}
+                            disabled={isInitiatingPayment}
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#065F46] disabled:opacity-60"
+                          >
+                            {isInitiatingPayment ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <CreditCard className="h-4 w-4" />
+                            )}
+                            <span>
+                              {isInitiatingPayment
+                                ? "Redirecting to Stripe..."
+                                : `Pay Now ($${request.finalFeeDetails.finalFee.toFixed(2)} USD)`}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {request.paymentStatus === "PAID" && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#064E3B]/10 bg-white px-4 py-3 text-xs">
+                        <div className="flex items-center gap-2 font-semibold text-[#047857]">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          <span>
+                            Payment Verified
+                            {request.paidAt
+                              ? ` on ${new Date(request.paidAt).toLocaleString()}`
+                              : ""}
+                          </span>
+                        </div>
+                        <Link
+                          href="/dashboard/payments"
+                          className="font-semibold text-[#064E3B] underline hover:text-[#047857]"
+                        >
+                          View Payment History
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                ) : request.status === "REJECTED" ||
+                  request.status === "CANCELLED" ? (
+                  <div className="rounded-2xl border border-[#064E3B]/10 bg-gray-50 p-4 text-xs text-[#065F46]/80">
+                    No final collection fee applies because this request is{" "}
+                    <span className="font-semibold">{request.status}</span>.
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 p-5 text-xs text-[#065F46]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-bold text-[#064E3B]">
+                        Final Collection Fee Pending Confirmation
+                      </p>
+                      <Badge variant="outline">
+                        Payment: {request.paymentStatus}
+                      </Badge>
+                    </div>
+                    <p className="mt-1.5 leading-relaxed text-[#065F46]/85">
+                      Your final collection fee in USD ($) will be calculated
+                      from actual collected weights and confirmed by the assigned
+                      operator once collection is completed. The estimated total
+                      shown above is preliminary only.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Waste Sorting & Recycling Status (Read-only Customer View) */}
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#065F46]/75 uppercase">
+                    <Recycle className="h-3.5 w-3.5 text-[#047857]" />
+                    <span>Waste Sorting &amp; Recycling Progress</span>
+                  </h4>
+                  <Badge variant={STATUS_BADGE_MAP[request.status] ?? "outline"}>
+                    {request.status}
+                  </Badge>
+                </div>
+
+                {Array.isArray(request.recyclingRecords) &&
+                request.recyclingRecords.length > 0 ? (
+                  <div className="overflow-hidden rounded-2xl border border-[#064E3B]/15 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#064E3B]/10 bg-[#ECFDF5]/50 px-4 py-3 text-xs text-[#065F46]">
+                      <span>
+                        Request:{" "}
+                        <strong className="font-mono text-[#064E3B]">
+                          #{request.requestNumber}
+                        </strong>
+                      </span>
+                      <span>
+                        Overall Status:{" "}
+                        <strong className="text-[#064E3B]">
+                          {request.status}
+                        </strong>
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[640px] text-left text-xs">
+                        <thead className="border-b border-[#064E3B]/10 bg-white text-[11px] font-bold text-[#065F46]/75 uppercase">
+                          <tr>
+                            <th className="px-4 py-3">Waste Category</th>
+                            <th className="px-4 py-3 text-right">
+                              Actual Weight
+                            </th>
+                            <th className="px-4 py-3 text-right">
+                              Recyclable
+                            </th>
+                            <th className="px-4 py-3 text-right">
+                              Non-Recyclable
+                            </th>
+                            <th className="px-4 py-3">Recycling Center</th>
+                            <th className="px-4 py-3">Notes</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3">Processed Date</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#064E3B]/10">
+                          {request.recyclingRecords.map((rec) => (
+                            <tr key={rec.categoryId}>
+                              <td className="px-4 py-3 font-semibold text-[#064E3B]">
+                                {rec.categoryName}
+                              </td>
+                              <td className="px-4 py-3 text-right text-[#065F46]">
+                                {rec.actualCollectedWeightKg} kg
+                              </td>
+                              <td className="px-4 py-3 text-right font-semibold text-[#047857]">
+                                {rec.status === "PROCESSED"
+                                  ? `${rec.recycledWeightKg ?? 0} kg`
+                                  : "Pending"}
+                              </td>
+                              <td className="px-4 py-3 text-right text-[#065F46]">
+                                {rec.status === "PROCESSED"
+                                  ? `${rec.nonRecycledWeightKg ?? 0} kg`
+                                  : "Pending"}
+                              </td>
+                              <td className="px-4 py-3 text-[#065F46]">
+                                {rec.recyclingCenterName || "—"}
+                              </td>
+                              <td className="px-4 py-3 text-[#065F46]">
+                                {rec.notes || "—"}
+                              </td>
+                              <td className="px-4 py-3">
+                                <Badge
+                                  variant={
+                                    rec.status === "PROCESSED"
+                                      ? "default"
+                                      : "amber"
+                                  }
+                                >
+                                  {rec.status}
+                                </Badge>
+                              </td>
+                              <td className="px-4 py-3 text-[11px] text-[#065F46]/80">
+                                {rec.processedAt
+                                  ? new Date(rec.processedAt).toLocaleString()
+                                  : "Pending"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 p-4 text-xs text-[#065F46]/85">
+                    Waste sorting and recycling details will appear here after
+                    payment verification and operator processing.
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
