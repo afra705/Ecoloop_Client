@@ -1,8 +1,21 @@
+
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  ChevronDown,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  Menu,
+  Recycle,
+  UserRound,
+  X,
+} from "lucide-react";
+
 import { authClient } from "@/lib/auth-client";
 import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 
@@ -11,119 +24,36 @@ const navLinks = [
   { label: "About Us", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Categories", href: "/waste-categories" },
-  { label: "Pricing", href: "/pricing" },
 ];
-
-function LeafIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
-      <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-    </svg>
-  );
-}
-
-function ArrowRightIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M5 12h14" />
-      <path d="m12 5 7 7-7 7" />
-    </svg>
-  );
-}
-
-function ChevronDownIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-function MenuIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M4 6h16" />
-      <path d="M4 12h16" />
-      <path d="M4 18h16" />
-    </svg>
-  );
-}
-
-function CloseIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}
 
 export function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
+
   const { data: session, isPending } = authClient.useSession();
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const user = session?.user ?? null;
   const role = user ? getRole(user) : null;
   const dashboardHref = role ? ROLE_DASHBOARD_MAP[role] : "/sign-in";
 
+  const userInitial = (user?.name || user?.email || "U")
+    .charAt(0)
+    .toUpperCase();
+
   const closeMenu = () => {
     setIsMenuOpen(false);
     setIsProfileOpen(false);
+  };
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   useEffect(() => {
@@ -139,6 +69,7 @@ export function Navbar() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsProfileOpen(false);
+        setIsMenuOpen(false);
       }
     };
 
@@ -151,8 +82,13 @@ export function Navbar() {
     };
   }, []);
 
+//   useEffect(() => {
+//   closeMenu();
+// }, [pathname]);
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
+
     try {
       await authClient.signOut();
       closeMenu();
@@ -164,53 +100,66 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#0F291A]/10 bg-white/95 shadow-[0_4px_20px_-6px_rgba(15,41,26,0.1)] backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand */}
+    <header className="sticky top-0 z-50 w-full border-b border-[#064E3B]/10 bg-white/90 shadow-[0_4px_24px_-12px_rgba(6,78,59,0.2)] backdrop-blur-xl">
+      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+
+        {/* Logo */}
         <Link
           href="/"
           onClick={closeMenu}
-          className="group flex items-center gap-2.5"
+          className="group flex shrink-0 items-center gap-2.5"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F291A] text-[#B8E368] shadow-xs transition-transform duration-200 group-hover:scale-105">
-            <LeafIcon className="h-5 w-5" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#064E3B] text-[#B8E368] shadow-md shadow-[#064E3B]/15 transition-all duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
+            <Leaf className="h-6 w-6" />
           </span>
-          <div className="flex flex-col leading-none">
-            <span className="text-xl font-bold tracking-tight text-[#0F291A]">
-              Eco<span className="text-[#14532D]">Loop</span>
+
+          <span className="flex flex-col">
+            <span className="text-[22px] font-extrabold leading-none tracking-tight text-[#064E3B]">
+              Eco<span className="text-[#4D8A32]">Loop</span>
             </span>
-            <span className="text-[10px] font-medium tracking-wider text-[#0F291A]/60 uppercase">
-              Smart Waste
+            <span className="mt-1 text-[9px] font-bold tracking-[0.2em] text-[#064E3B]/50 uppercase">
+              Smart Waste Management
             </span>
-          </div>
+          </span>
         </Link>
 
-        {/* Desktop Pill Navigation */}
+        {/* Desktop Navigation */}
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 rounded-full bg-[#0F291A]/5 p-1.5 ring-1 ring-[#0F291A]/10 md:flex"
+          className="hidden items-center gap-1 lg:flex"
         >
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-full px-4 py-1.5 text-sm font-medium text-[#0F291A] transition-all duration-150 hover:bg-[#0F291A] hover:text-[#B8E368]"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {navLinks.map((link) => {
+            const active = isActive(link.href);
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative rounded-full px-4 py-2.5 text-[13px] font-semibold transition-all duration-200 ${
+                  active
+                    ? "bg-[#064E3B] text-[#B8E368] shadow-sm"
+                    : "text-[#064E3B]/70 hover:bg-[#064E3B]/5 hover:text-[#064E3B]"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Desktop Action Buttons */}
-        <div className="hidden items-center gap-2.5 md:flex">
+        {/* Desktop Actions */}
+        <div className="hidden items-center gap-3 lg:flex">
           {isPending ? (
-            <div className="h-10 w-48 animate-pulse rounded-xl bg-[#0F291A]/5" />
+            <div className="h-10 w-36 animate-pulse rounded-full bg-[#064E3B]/5" />
           ) : user ? (
             <>
+              {/* Dashboard */}
               <Link
                 href={dashboardHref}
-                className="rounded-xl border border-[#0F291A]/20 px-4 py-2 text-sm font-semibold text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
+                className="inline-flex items-center gap-2 rounded-full border border-[#064E3B]/15 bg-white px-4 py-2.5 text-[13px] font-bold text-[#064E3B] transition-all duration-200 hover:border-[#064E3B] hover:bg-[#064E3B]/5"
               >
+                <LayoutDashboard className="h-4 w-4" />
                 Dashboard
               </Link>
 
@@ -221,14 +170,27 @@ export function Navbar() {
                   onClick={() => setIsProfileOpen((prev) => !prev)}
                   aria-haspopup="menu"
                   aria-expanded={isProfileOpen}
-                  className="flex items-center gap-2 rounded-xl border border-[#0F291A]/20 bg-white px-3 py-1.5 text-sm font-semibold text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
+                  className={`flex items-center gap-2.5 rounded-full border bg-white py-1.5 pl-1.5 pr-3 transition-all duration-200 ${
+                    isProfileOpen
+                      ? "border-[#064E3B]/30 shadow-md"
+                      : "border-[#064E3B]/10 shadow-sm hover:border-[#064E3B]/25 hover:shadow-md"
+                  }`}
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F291A] text-xs font-bold text-[#B8E368]">
-                    {(user.name || user.email || "U").charAt(0).toUpperCase()}
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#B8E368] ring-2 ring-[#B8E368]/30">
+                    {userInitial}
                   </span>
-                  <span className="max-w-28 truncate">{user.name}</span>
-                  <ChevronDownIcon
-                    className={`h-4 w-4 text-[#0F291A]/60 transition-transform duration-150 ${
+
+                  <span className="max-w-28 text-left">
+                    <span className="block truncate text-[13px] font-bold text-[#064E3B]">
+                      {user.name || "User"}
+                    </span>
+                    <span className="block text-[10px] font-medium capitalize text-[#064E3B]/50">
+                      {role}
+                    </span>
+                  </span>
+
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#064E3B]/50 transition-transform duration-200 ${
                       isProfileOpen ? "rotate-180" : ""
                     }`}
                   />
@@ -237,38 +199,78 @@ export function Navbar() {
                 {isProfileOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-[#0F291A]/10 bg-white p-1.5 shadow-xl shadow-[#0F291A]/10"
+                    className="absolute right-0 z-50 mt-3 w-72 origin-top-right overflow-hidden rounded-2xl border border-[#064E3B]/10 bg-white shadow-2xl shadow-[#064E3B]/15 animate-in fade-in slide-in-from-top-2 duration-200"
                   >
-                    <div className="border-b border-[#0F291A]/10 px-3 py-2">
-                      <p className="truncate text-sm font-semibold text-[#0F291A]">
-                        {user.name}
-                      </p>
-                      <p className="truncate text-xs text-[#0F291A]/60">
-                        {user.email}
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-semibold tracking-wide text-[#14532D] uppercase">
-                        {role}
-                      </p>
+                    {/* Profile Header */}
+                    <div className="bg-gradient-to-br from-[#064E3B] to-[#065F46] p-5">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#B8E368]/40 bg-white/10 text-lg font-bold text-[#B8E368]">
+                          {userInitial}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-white">
+                            {user.name || "User"}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-white/60">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#B8E368]/20 bg-[#B8E368]/10 px-3 py-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#B8E368]" />
+                        <span className="text-[10px] font-bold tracking-wider text-[#B8E368] uppercase">
+                          {role}
+                        </span>
+                      </div>
                     </div>
 
-                    <Link
-                      role="menuitem"
-                      href="/profile"
-                      onClick={closeMenu}
-                      className="mt-1 block rounded-xl px-3 py-2 text-sm font-medium text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
-                    >
-                      Profile
-                    </Link>
+                    {/* Dropdown Links */}
+                    <div className="p-2">
+                      <Link
+                        role="menuitem"
+                        href="/profile"
+                        onClick={closeMenu}
+                        className="group flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[#064E3B]/5"
+                      >
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#064E3B]/5 text-[#064E3B] transition-colors group-hover:bg-[#B8E368]/30">
+                          <UserRound className="h-5 w-5" />
+                        </span>
 
-                    <button
-                      role="menuitem"
-                      type="button"
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="mt-0.5 block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
-                    >
-                      {isLoggingOut ? "Logging out..." : "Logout"}
-                    </button>
+                        <span>
+                          <span className="block text-sm font-bold text-[#064E3B]">
+                            My Profile
+                          </span>
+                          <span className="mt-0.5 block text-xs text-[#064E3B]/50">
+                            Manage your account
+                          </span>
+                        </span>
+                      </Link>
+
+                      <div className="my-1 border-t border-[#064E3B]/10" />
+
+                      <button
+                        role="menuitem"
+                        type="button"
+                        onClick={handleLogout}
+                        disabled={isLoggingOut}
+                        className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600 transition-colors group-hover:bg-red-100">
+                          <LogOut className="h-5 w-5" />
+                        </span>
+
+                        <span>
+                          <span className="block text-sm font-bold text-red-600">
+                            {isLoggingOut ? "Logging out..." : "Sign out"}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-red-500/60">
+                            Securely sign out
+                          </span>
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -277,120 +279,145 @@ export function Navbar() {
             <>
               <Link
                 href="/sign-in"
-                className="rounded-xl border border-[#0F291A]/20 px-4 py-2 text-sm font-semibold text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
+                className="rounded-full px-5 py-2.5 text-[13px] font-bold text-[#064E3B] transition-colors hover:bg-[#064E3B]/5"
               >
                 Login
               </Link>
+
               <Link
                 href="/sign-up"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F291A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#0F291A]/20 transition-all duration-150 hover:bg-[#14532D] active:scale-[0.98]"
+                className="group inline-flex items-center gap-2 rounded-full bg-[#064E3B] px-5 py-2.5 text-[13px] font-bold text-white shadow-md shadow-[#064E3B]/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#065F46] hover:shadow-lg"
               >
-                <span>Register</span>
-                <ArrowRightIcon className="h-4 w-4 text-[#B8E368]" />
+                Get Started
+                <ArrowRight className="h-4 w-4 text-[#B8E368] transition-transform group-hover:translate-x-1" />
               </Link>
             </>
           )}
         </div>
 
-        {/* Mobile Hamburger Button */}
+        {/* Mobile Menu Toggle */}
         <button
           type="button"
           onClick={() => setIsMenuOpen((prev) => !prev)}
           aria-expanded={isMenuOpen}
           aria-controls="mobile-menu"
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#0F291A]/15 bg-[#0F291A]/5 text-[#0F291A] transition-colors hover:bg-[#0F291A] hover:text-[#B8E368] focus:outline-none focus:ring-2 focus:ring-[#14532D] md:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#064E3B]/10 bg-[#064E3B]/5 text-[#064E3B] transition-colors hover:bg-[#064E3B] hover:text-[#B8E368] lg:hidden"
         >
           {isMenuOpen ? (
-            <CloseIcon className="h-5 w-5" />
+            <X className="h-5 w-5" />
           ) : (
-            <MenuIcon className="h-5 w-5" />
+            <Menu className="h-5 w-5" />
           )}
         </button>
       </div>
 
-      {/* Mobile Menu Drawer */}
+      {/* Mobile Menu */}
       {isMenuOpen && (
         <div
           id="mobile-menu"
-          className="border-t border-[#0F291A]/10 bg-white px-4 pt-3 pb-5 shadow-lg md:hidden"
+          className="border-t border-[#064E3B]/10 bg-white px-4 pt-4 pb-6 shadow-xl lg:hidden"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={closeMenu}
-                className="rounded-xl px-4 py-2.5 text-base font-medium text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={closeMenu}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-[#064E3B] text-[#B8E368]"
+                      : "text-[#064E3B]/75 hover:bg-[#064E3B]/5 hover:text-[#064E3B]"
+                  }`}
+                >
+                  {link.label}
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#B8E368]" />}
+                </Link>
+              );
+            })}
           </nav>
 
-          <div className="mt-4 flex flex-col gap-2.5 border-t border-[#0F291A]/10 pt-4">
+          <div className="mt-4 border-t border-[#064E3B]/10 pt-4">
             {isPending ? (
-              <div className="h-16 w-full animate-pulse rounded-xl bg-[#0F291A]/5" />
+              <div className="h-20 animate-pulse rounded-xl bg-[#064E3B]/5" />
             ) : user ? (
-              <>
-                <div className="flex items-center gap-3 rounded-xl border border-[#0F291A]/10 bg-[#0F291A]/5 px-4 py-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F291A] text-sm font-bold text-[#B8E368]">
-                    {(user.name || user.email || "U").charAt(0).toUpperCase()}
+              <div className="space-y-3">
+                {/* Mobile User Info */}
+                <div className="flex items-center gap-3 rounded-2xl bg-[#064E3B]/5 p-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#B8E368]">
+                    {userInitial}
                   </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#0F291A]">
-                      {user.name}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-[#064E3B]">
+                      {user.name || "User"}
                     </p>
-                    <p className="truncate text-xs text-[#0F291A]/60">
+                    <p className="truncate text-xs text-[#064E3B]/50">
                       {user.email}
                     </p>
-                    <p className="text-[10px] font-medium tracking-wide text-[#0F291A]/60 uppercase">
+                    <p className="mt-1 text-[10px] font-bold tracking-wider text-[#4D8A32] uppercase">
                       {role}
                     </p>
                   </div>
                 </div>
+
                 <Link
                   href={dashboardHref}
                   onClick={closeMenu}
-                  className="w-full rounded-xl border border-[#0F291A]/20 px-4 py-2.5 text-center text-sm font-semibold text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
                 >
-                  Dashboard
+                  <LayoutDashboard className="h-4 w-4" />
+                  Go to Dashboard
                 </Link>
+
                 <Link
                   href="/profile"
                   onClick={closeMenu}
-                  className="w-full rounded-xl border border-[#0F291A]/20 px-4 py-2.5 text-center text-sm font-semibold text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#064E3B]/15 px-4 py-3 text-sm font-bold text-[#064E3B] transition-colors hover:bg-[#064E3B]/5"
                 >
-                  Profile
+                  <UserRound className="h-4 w-4" />
+                  My Profile
                 </Link>
+
                 <button
                   type="button"
                   onClick={handleLogout}
                   disabled={isLoggingOut}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F291A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532D] disabled:opacity-65"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-bold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
                 >
-                  {isLoggingOut ? "Logging out..." : "Logout"}
+                  <LogOut className="h-4 w-4" />
+                  {isLoggingOut ? "Logging out..." : "Sign out"}
                 </button>
-              </>
+              </div>
             ) : (
-              <>
+              <div className="flex flex-col gap-2">
                 <Link
                   href="/sign-in"
                   onClick={closeMenu}
-                  className="w-full rounded-xl border border-[#0F291A]/20 px-4 py-2.5 text-center text-sm font-semibold text-[#0F291A] transition-colors hover:bg-[#0F291A]/5"
+                  className="flex w-full items-center justify-center rounded-xl border border-[#064E3B]/15 px-4 py-3 text-sm font-bold text-[#064E3B] transition-colors hover:bg-[#064E3B]/5"
                 >
                   Login
                 </Link>
+
                 <Link
                   href="/sign-up"
                   onClick={closeMenu}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F291A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532D]"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
                 >
-                  <span>Register</span>
-                  <ArrowRightIcon className="h-4 w-4 text-[#B8E368]" />
+                  Get Started
+                  <ArrowRight className="h-4 w-4 text-[#B8E368]" />
                 </Link>
-              </>
+              </div>
             )}
+          </div>
+
+          <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-medium tracking-wider text-[#064E3B]/40 uppercase">
+            <Recycle className="h-3.5 w-3.5" />
+            Building a greener tomorrow
           </div>
         </div>
       )}

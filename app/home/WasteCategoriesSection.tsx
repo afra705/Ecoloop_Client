@@ -182,41 +182,73 @@ export default function WasteCategoriesSection() {
                 return (
                   <Card
                     key={category.id}
-                    className="group flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#064E3B]/10"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#064E3B]/12 bg-white shadow-sm shadow-[#064E3B]/5 transition-all duration-300 hover:-translate-y-1 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10"
                   >
-                    <div className="relative h-48 w-full overflow-hidden bg-[#ECFDF5]">
+                    {/* Card Media */}
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECFDF5]">
                       {imgSrc ? (
                         <img
                           src={imgSrc}
                           alt={category.name}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-[#047857]/70">
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] text-[#047857]/70">
                           <Tags className="h-12 w-12" />
                         </div>
                       )}
+
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#064E3B]/35 via-transparent to-transparent" />
+
+                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] shadow-xs ring-1 ring-[#064E3B]/10 backdrop-blur-xs">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                        <span>Active</span>
+                      </div>
                     </div>
 
-                    <CardContent className="flex flex-1 flex-col justify-between p-6 pt-5">
-                      <div>
-                        <h3 className="text-lg font-bold tracking-tight text-[#064E3B]">
+                    {/* Structured Card Body */}
+                    <CardContent className="flex flex-1 flex-col p-5 pt-5 sm:p-6 sm:pt-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="text-lg leading-snug font-bold tracking-tight text-[#064E3B]">
                           {category.name}
                         </h3>
-                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#065F46]/85">
-                          {category.description}
-                        </p>
+
+                        {category.pricePerKg > 0 && (
+                          <div className="shrink-0 rounded-xl border border-[#047857]/20 bg-[#ECFDF5] px-2.5 py-1 text-right">
+                            <span className="text-sm font-extrabold tabular-nums text-[#064E3B]">
+                              ${Number(category.pricePerKg).toFixed(2)}
+                            </span>
+                            <span className="text-[11px] font-medium text-[#065F46]/80">
+                              {" "}
+                              / kg
+                            </span>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="mt-5 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCategory(category)}
-                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#047857] transition-colors hover:text-[#064E3B]"
-                        >
-                          <span>Learn More</span>
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                        </button>
+                      <p className="mt-2.5 min-h-[3.75rem] line-clamp-3 text-sm leading-relaxed text-[#065F46]/85">
+                        {category.description}
+                      </p>
+
+                      {/* Pinned Action Footer */}
+                      <div className="mt-auto pt-5">
+                        <div className="grid grid-cols-2 gap-2.5 border-t border-[#064E3B]/10 pt-4">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCategory(category)}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#064E3B] transition-colors hover:border-[#047857]/30 hover:bg-[#ECFDF5]"
+                          >
+                            <span>Learn More</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRequestPickup(category.id)}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#065F46]"
+                          >
+                            <span>Request Pickup</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -230,58 +262,92 @@ export default function WasteCategoriesSection() {
       {/* Category Details Modal */}
       {selectedCategory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/45 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-[#064E3B]/15 bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#064E3B]/10 pb-3">
-              <h3 className="text-lg font-bold text-[#064E3B]">
-                {selectedCategory.name}
-              </h3>
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#064E3B]/15 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#064E3B]/10 px-6 py-4">
+              <div className="flex items-center gap-2.5">
+                <Badge>Active Category</Badge>
+                <h3 className="text-lg font-bold text-[#064E3B]">
+                  {selectedCategory.name}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setSelectedCategory(null)}
                 aria-label="Close modal"
-                className="rounded-lg p-1 text-[#065F46] hover:bg-[#ECFDF5]"
+                className="rounded-lg p-1.5 text-[#065F46] transition-colors hover:bg-[#ECFDF5]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-4">
+            <div className="space-y-4 p-6">
               {selectedCategory.imageUrl ? (
                 <img
                   src={resolveCategoryImageUrl(selectedCategory.imageUrl)}
                   alt={selectedCategory.name}
-                  className="h-52 w-full rounded-2xl object-cover ring-1 ring-[#064E3B]/10"
+                  className="aspect-[16/9] w-full rounded-xl object-cover ring-1 ring-[#064E3B]/10"
                 />
               ) : (
-                <div className="flex h-40 w-full items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
+                <div className="flex aspect-[16/9] w-full items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857]">
                   <Tags className="h-10 w-10" />
                 </div>
               )}
 
-              <div className="flex items-center justify-between">
-                <Badge>Active Category</Badge>
-                {selectedCategory.pricePerKg > 0 && (
-                  <span className="text-sm font-bold text-[#047857]">
-                    ${selectedCategory.pricePerKg} / kg
-                  </span>
-                )}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/60 p-3">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#065F46]/70 uppercase">
+                    Collection Rate
+                  </p>
+                  <p className="mt-0.5 text-base font-extrabold tabular-nums text-[#064E3B]">
+                    {selectedCategory.pricePerKg > 0 ? (
+                      <>
+                        ${Number(selectedCategory.pricePerKg).toFixed(2)}{" "}
+                        <span className="text-xs font-medium text-[#065F46]/80">
+                          / kg
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-sm font-semibold">
+                        Standard Rate
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/60 p-3">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#065F46]/70 uppercase">
+                    Availability
+                  </p>
+                  <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-bold text-[#047857]">
+                    <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                    <span>Available for Pickup</span>
+                  </p>
+                </div>
               </div>
 
-              <p className="text-sm leading-relaxed text-[#065F46]/90">
-                {selectedCategory.description}
-              </p>
+              <div>
+                <p className="text-[11px] font-semibold tracking-wider text-[#065F46]/70 uppercase">
+                  Category Overview
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-[#065F46]/90">
+                  {selectedCategory.description}
+                </p>
+              </div>
 
               {Array.isArray(selectedCategory.examples) &&
                 selectedCategory.examples.length > 0 && (
-                  <div>
-                    <p className="text-[11px] font-semibold tracking-wider text-[#065F46]/70 uppercase">
+                  <div className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-3.5">
+                    <p className="text-[11px] font-semibold tracking-wider text-[#065F46]/75 uppercase">
                       Accepted Waste Examples
                     </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-1.5">
                       {selectedCategory.examples.map((example) => (
-                        <Badge key={example} variant="outline">
+                        <span
+                          key={example}
+                          className="inline-flex items-center rounded-lg border border-[#064E3B]/12 bg-white px-2.5 py-1 text-xs font-medium text-[#064E3B]"
+                        >
                           {example}
-                        </Badge>
+                        </span>
                       ))}
                     </div>
                   </div>
@@ -291,14 +357,14 @@ export default function WasteCategoriesSection() {
                 <button
                   type="button"
                   onClick={() => setSelectedCategory(null)}
-                  className="rounded-xl border border-[#064E3B]/15 px-4 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5]"
+                  className="rounded-xl border border-[#064E3B]/15 px-4 py-2.5 text-xs font-semibold text-[#064E3B] transition-colors hover:bg-[#ECFDF5]"
                 >
                   Close
                 </button>
                 <button
                   type="button"
                   onClick={() => handleRequestPickup(selectedCategory.id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#065F46]"
                 >
                   <span>Request Pickup</span>
                   <ArrowRight className="h-3.5 w-3.5" />
