@@ -1,6 +1,7 @@
 
 import React from "react";
 import Navbar from "@/app/home/Navbar";
+import Footer from "@/app/home/Footer";
 import {
   Leaf,
   Recycle,
@@ -226,6 +227,7 @@ const Page = () => {
           </div>
         </section>
       </main>
+      <Footer />
     </div>
   );
 };

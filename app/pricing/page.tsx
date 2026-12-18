@@ -10,6 +10,7 @@ import {
   Tags,
 } from "lucide-react";
 import Navbar from "@/app/home/Navbar";
+import Footer from "@/app/home/Footer";
 import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
 import { Badge, Card, CardContent } from "@/app/components/ui/card";
 import { authClient } from "@/lib/auth-client";
@@ -239,6 +240,7 @@ export default function PricingPage() {
         initialCategoryId={pickupModalCategoryId}
         onClose={() => setIsPickupModalOpen(false)}
       />
+      <Footer />
     </div>
   );
 }

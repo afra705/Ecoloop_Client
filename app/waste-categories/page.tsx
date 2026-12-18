@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import Navbar from "@/app/home/Navbar";
+import Footer from "@/app/home/Footer";
 import { Badge, Card, CardContent } from "@/app/components/ui/card";
 import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
 import { authClient } from "@/lib/auth-client";
@@ -467,6 +468,7 @@ export default function WasteCategoriesPage() {
         initialCategoryId={pickupModalCategoryId}
         onClose={() => setIsPickupModalOpen(false)}
       />
+      <Footer />
     </div>
   );
 }

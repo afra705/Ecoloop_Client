@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import Navbar from "@/app/home/Navbar";
+import Footer from "@/app/home/Footer";
 import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -327,6 +328,7 @@ export default function ServicesPage() {
         initialCategoryId={pickupCategoryId}
         onClose={() => setIsPickupModalOpen(false)}
       />
+      <Footer />
     </div>
   );
 }
