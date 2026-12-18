@@ -4,7 +4,6 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell,
   ClipboardList,
   CreditCard,
   DollarSign,
@@ -31,6 +30,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import type { UserRole } from "@/lib/roles";
 import { RequestPickupModal } from "../pickup/RequestPickupModal";
+import { NotificationBell } from "../notifications/NotificationBell";
 import {
   ROLE_LABELS,
   ROLE_NAV_ITEMS,
@@ -133,7 +133,6 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
   const { data: session } = authClient.useSession();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [isPickupModalOpen, setIsPickupModalOpen] = useState(false);
   const [requestsCount, setRequestsCount] = useState<number | null>(null);
@@ -398,37 +397,7 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Notifications */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowNotifications((prev) => !prev)}
-                aria-label="Notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#064E3B]/15 bg-white text-[#064E3B] transition-colors hover:bg-[#ECFDF5]"
-              >
-                <Bell className="h-4 w-4" />
-              </button>
-
-              {showNotifications && (
-                <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#064E3B]/10 bg-white p-4 shadow-xl shadow-[#064E3B]/10">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#064E3B]">
-                      Notifications
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setShowNotifications(false)}
-                      className="text-xs text-[#065F46]/70 hover:text-[#064E3B]"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <p className="mt-3 rounded-xl bg-[#ECFDF5] p-3 text-xs text-[#065F46]/80">
-                    Notification feed will appear here once connected to the
-                    notifications API.
-                  </p>
-                </div>
-              )}
-            </div>
+            <NotificationBell role={role} />
 
             {/* User Profile Chip */}
             <Link

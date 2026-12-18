@@ -97,6 +97,7 @@ export function resolvePageTitle(pathname: string, role: UserRole): string {
   if (pathname.startsWith("/operator/requests/"))
     return "Request Details & Collection";
   if (pathname.endsWith("/help")) return "Help & Support";
+  if (pathname.endsWith("/notifications")) return "Notifications";
 
   return "Overview";
 }
