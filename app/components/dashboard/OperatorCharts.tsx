@@ -96,7 +96,6 @@ export function OperatorCharts({ charts }: OperatorChartsProps) {
         description="Monthly collected waste weight (kg) from your routes"
         isEmpty={charts.collectedWasteWeight.length === 0}
         emptyMessage="No collected waste weight records available yet."
-        className="lg:col-span-2"
       >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={charts.collectedWasteWeight}>
@@ -113,6 +112,28 @@ export function OperatorCharts({ charts }: OperatorChartsProps) {
               fillOpacity={0.2}
             />
           </AreaChart>
+        </ResponsiveContainer>
+      </ChartCard>
+
+      <ChartCard
+        title="Request Status Distribution"
+        description="Breakdown of your assigned requests by current workflow status"
+        isEmpty={(charts.statusDistribution ?? []).length === 0}
+        emptyMessage="No assigned request status records available yet."
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={charts.statusDistribution ?? []}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#064E3B1A" />
+            <XAxis dataKey="status" stroke="#065F46" fontSize={11} />
+            <YAxis stroke="#065F46" fontSize={12} allowDecimals={false} />
+            <Tooltip />
+            <Bar
+              dataKey="count"
+              name="Requests"
+              fill="#064E3B"
+              radius={[6, 6, 0, 0]}
+            />
+          </BarChart>
         </ResponsiveContainer>
       </ChartCard>
     </section>

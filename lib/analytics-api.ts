@@ -65,18 +65,39 @@ export interface AdminAnalyticsData {
   };
 }
 
+export interface OperatorOverviewRequestItem {
+  id: string;
+  requestNumber: string;
+  customerName: string;
+  location: string;
+  pickupAddress: string;
+  scheduledDate: string;
+  timeSlot: string;
+  status: string;
+  totalWeightKg: number;
+  createdAt: string;
+}
+
 export interface OperatorAnalyticsData {
   cards: {
     totalAssigned: number;
+    pendingRequests: number;
     newAssigned: number;
     scheduledPickups: number;
     collectedRequests: number;
+    awaitingRecycling: number;
     completedRequests: number;
   };
   charts: {
     collectionStatistics: MonthlyCollectionItem[];
     wasteCategoryDistribution: WasteByCategoryItem[];
     collectedWasteWeight: MonthlyCollectionItem[];
+    statusDistribution: StatusDistributionItem[];
+  };
+  lists: {
+    recentAssigned: OperatorOverviewRequestItem[];
+    upcomingScheduled: OperatorOverviewRequestItem[];
+    recentCompleted: OperatorOverviewRequestItem[];
   };
 }
 
