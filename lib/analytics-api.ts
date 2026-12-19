@@ -101,6 +101,18 @@ export interface OperatorAnalyticsData {
   };
 }
 
+export interface CustomerRecentRequestItem {
+  id: string;
+  requestNumber: string;
+  categoryName: string;
+  location: string;
+  scheduledDate: string;
+  timeSlot: string;
+  totalWeightKg: number;
+  status: string;
+  paymentStatus: string;
+}
+
 export interface CustomerAnalyticsData {
   cards: {
     totalRequests: number;
@@ -110,12 +122,8 @@ export interface CustomerAnalyticsData {
     totalWasteCollectedKg: number;
     totalAmountPaid: number;
   };
-  recentRequests: Array<{
-    id: string;
-    categoryName: string;
-    scheduledDate: string;
-    status: string;
-  }>;
+  recentRequests: CustomerRecentRequestItem[];
+  statusDistribution: StatusDistributionItem[];
 }
 
 const API_BASE =

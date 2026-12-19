@@ -13,7 +13,8 @@ export interface NavItem {
     | "recycle"
     | "credit-card"
     | "user"
-    | "truck";
+    | "truck"
+    | "sparkles";
   badgeKey?: "requests";
 }
 
@@ -35,6 +36,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       href: "/admin/recycling-centers",
       icon: "recycle",
     },
+    { label: "AI Assistant", href: "/admin/assistant", icon: "sparkles" },
   ],
   customer: [
     { label: "Overview", href: "/dashboard", icon: "layout-dashboard" },
@@ -45,6 +47,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       badgeKey: "requests",
     },
     { label: "Payments", href: "/dashboard/payments", icon: "credit-card" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "sparkles" },
     { label: "My Profile", href: "/dashboard/profile", icon: "user" },
   ],
   operator: [
@@ -60,6 +63,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       href: "/operator/recycling",
       icon: "recycle",
     },
+    { label: "AI Assistant", href: "/operator/assistant", icon: "sparkles" },
   ],
 };
 
@@ -93,6 +97,7 @@ export function resolvePageTitle(pathname: string, role: UserRole): string {
   if (exact) return exact.label;
 
   if (pathname === "/dashboard/request-pickup") return "Request Pickup";
+  if (pathname.endsWith("/assistant")) return "AI Waste Assistant";
   if (pathname.startsWith("/dashboard/requests/")) return "Request Details";
   if (pathname.startsWith("/operator/requests/"))
     return "Request Details & Collection";

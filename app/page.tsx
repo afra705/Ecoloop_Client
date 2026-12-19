@@ -8,6 +8,7 @@ import RecyclingAwarenessSection from './home/RecyclingAwarenessSection';
 import FeeEstimatorSection from './home/FeeEstimatorSection';
 import InteractiveGuideSection from './home/InteractiveGuideSection';
 import Footer from './home/Footer';
+import HomeAiAssistantButton from './home/HomeAiAssistantButton';
 
 const HomePage = () => {
   return (
@@ -21,6 +22,7 @@ const HomePage = () => {
       <FeeEstimatorSection/>
       <InteractiveGuideSection/>
       <Footer/>
+      <HomeAiAssistantButton/>
     </div>
   );
 };

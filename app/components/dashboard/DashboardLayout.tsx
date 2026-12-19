@@ -16,6 +16,7 @@ import {
   PlusCircle,
   Recycle,
   ShieldCheck,
+  Sparkles,
   Tags,
   Truck,
   User,
@@ -54,6 +55,7 @@ const iconMap: Record<
   "credit-card": CreditCard,
   user: User,
   truck: Truck,
+  sparkles: Sparkles,
 };
 
 function SidebarNavLinks({
