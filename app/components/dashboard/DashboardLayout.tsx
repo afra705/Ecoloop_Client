@@ -132,7 +132,7 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ role, children }: DashboardLayoutProps) {
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { data: session, refetch: refetchSession } = authClient.useSession();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -166,12 +166,17 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
       void loadBadgeCount();
     };
     window.addEventListener("ecoloop:requests-updated", handleRefresh);
+    const handleProfileRefresh = () => {
+      void refetchSession();
+    };
+    window.addEventListener("ecoloop:profile-updated", handleProfileRefresh);
 
     return () => {
       isCancelled = true;
       window.removeEventListener("ecoloop:requests-updated", handleRefresh);
+      window.removeEventListener("ecoloop:profile-updated", handleProfileRefresh);
     };
-  }, [role]);
+  }, [role, refetchSession]);
 
   const profileHref = ROLE_PROFILE_ROUTES[role];
   const userName = session?.user?.name ?? "EcoLoop User";
@@ -406,9 +411,17 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
               href={profileHref}
               className="flex items-center gap-2.5 rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/60 px-2.5 py-1.5 transition-colors hover:bg-[#ECFDF5]"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#064E3B] text-xs font-bold text-white">
-                {initials || "U"}
-              </div>
+              {userImage ? (
+                <img
+                  src={userImage}
+                  alt={userName}
+                  className="h-7 w-7 shrink-0 rounded-lg object-cover ring-1 ring-[#064E3B]/15"
+                />
+              ) : (
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#064E3B] text-xs font-bold text-white">
+                  {initials || "U"}
+                </div>
+              )}
               <div className="hidden text-left sm:block">
                 <p className="max-w-32 truncate text-xs font-semibold text-[#064E3B]">
                   {userName}

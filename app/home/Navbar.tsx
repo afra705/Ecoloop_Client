@@ -18,6 +18,7 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
+import { ROLE_PROFILE_ROUTES } from "@/app/components/dashboard/dashboard-nav";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -41,6 +42,8 @@ export function Navbar() {
   const user = session?.user ?? null;
   const role = user ? getRole(user) : null;
   const dashboardHref = role ? ROLE_DASHBOARD_MAP[role] : "/sign-in";
+  const profileHref = role ? ROLE_PROFILE_ROUTES[role] : "/profile";
+  const userImage = user?.image ?? null;
 
   const userInitial = (user?.name || user?.email || "U")
     .charAt(0)
@@ -176,9 +179,18 @@ export function Navbar() {
                       : "border-[#064E3B]/10 shadow-sm hover:border-[#064E3B]/25 hover:shadow-md"
                   }`}
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#B8E368] ring-2 ring-[#B8E368]/30">
-                    {userInitial}
-                  </span>
+                  {userImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={userImage}
+                      alt={user.name || "User"}
+                      className="h-9 w-9 rounded-full object-cover ring-2 ring-[#B8E368]/30"
+                    />
+                  ) : (
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#B8E368] ring-2 ring-[#B8E368]/30">
+                      {userInitial}
+                    </span>
+                  )}
 
                   <span className="max-w-28 text-left">
                     <span className="block truncate text-[13px] font-bold text-[#064E3B]">
@@ -204,9 +216,18 @@ export function Navbar() {
                     {/* Profile Header */}
                     <div className="bg-gradient-to-br from-[#064E3B] to-[#065F46] p-5">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#B8E368]/40 bg-white/10 text-lg font-bold text-[#B8E368]">
-                          {userInitial}
-                        </div>
+                        {userImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={userImage}
+                            alt={user.name || "User"}
+                            className="h-12 w-12 shrink-0 rounded-full border-2 border-[#B8E368]/40 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#B8E368]/40 bg-white/10 text-lg font-bold text-[#B8E368]">
+                            {userInitial}
+                          </div>
+                        )}
 
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-white">
@@ -230,7 +251,7 @@ export function Navbar() {
                     <div className="p-2">
                       <Link
                         role="menuitem"
-                        href="/profile"
+                        href={profileHref}
                         onClick={closeMenu}
                         className="group flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[#064E3B]/5"
                       >
@@ -348,9 +369,18 @@ export function Navbar() {
               <div className="space-y-3">
                 {/* Mobile User Info */}
                 <div className="flex items-center gap-3 rounded-2xl bg-[#064E3B]/5 p-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#B8E368]">
-                    {userInitial}
-                  </span>
+                  {userImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={userImage}
+                      alt={user.name || "User"}
+                      className="h-11 w-11 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#B8E368]">
+                      {userInitial}
+                    </span>
+                  )}
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-[#064E3B]">
@@ -375,7 +405,7 @@ export function Navbar() {
                 </Link>
 
                 <Link
-                  href="/profile"
+                  href={profileHref}
                   onClick={closeMenu}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#064E3B]/15 px-4 py-3 text-sm font-bold text-[#064E3B] transition-colors hover:bg-[#064E3B]/5"
                 >

@@ -37,6 +37,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       icon: "recycle",
     },
     { label: "AI Assistant", href: "/admin/assistant", icon: "sparkles" },
+    { label: "My Profile", href: "/admin/profile", icon: "user" },
   ],
   customer: [
     { label: "Overview", href: "/dashboard", icon: "layout-dashboard" },
@@ -64,6 +65,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       icon: "recycle",
     },
     { label: "AI Assistant", href: "/operator/assistant", icon: "sparkles" },
+    { label: "My Profile", href: "/operator/profile", icon: "user" },
   ],
 };
 
@@ -87,8 +89,8 @@ export const ROLE_HELP_ROUTES: Record<UserRole, string> = {
 
 export const ROLE_PROFILE_ROUTES: Record<UserRole, string> = {
   customer: "/dashboard/profile",
-  operator: "/profile",
-  admin: "/profile",
+  operator: "/operator/profile",
+  admin: "/admin/profile",
 };
 
 export function resolvePageTitle(pathname: string, role: UserRole): string {
@@ -97,6 +99,7 @@ export function resolvePageTitle(pathname: string, role: UserRole): string {
   if (exact) return exact.label;
 
   if (pathname === "/dashboard/request-pickup") return "Request Pickup";
+  if (pathname.endsWith("/profile")) return "My Profile";
   if (pathname.endsWith("/assistant")) return "AI Waste Assistant";
   if (pathname.startsWith("/dashboard/requests/")) return "Request Details";
   if (pathname.startsWith("/operator/requests/"))
