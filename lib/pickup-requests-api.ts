@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "./api-config";
+
 export type PickupRequestStatus =
   | "REQUESTED"
   | "APPROVED"
@@ -208,8 +210,7 @@ export const PICKUP_TIME_SLOTS = [
   "05:00 PM - 08:00 PM",
 ] as const;
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 async function parseResponse<T>(res: Response): Promise<T> {
   const payload = (await res.json().catch(() => null)) as {
@@ -281,6 +282,10 @@ export async function fetchAdminPickupRequests(params?: {
   search?: string;
   status?: string;
   paymentStatus?: string;
+  operatorId?: string;
+  areaId?: string;
+  startDate?: string;
+  endDate?: string;
   page?: number;
   limit?: number;
   sortBy?: string;
@@ -299,12 +304,22 @@ export async function fetchAdminPickupRequests(params?: {
   if (params?.paymentStatus && params.paymentStatus !== "all") {
     query.set("paymentStatus", params.paymentStatus);
   }
+  if (params?.operatorId && params.operatorId !== "all") {
+    query.set("operatorId", params.operatorId);
+  }
+  if (params?.areaId && params.areaId !== "all") {
+    query.set("areaId", params.areaId);
+  }
+  if (params?.startDate) {
+    query.set("startDate", params.startDate);
+  }
+  if (params?.endDate) {
+    query.set("endDate", params.endDate);
+  }
   if (params?.page) {
     query.set("page", String(params.page));
   }
-  if (params?.limit) {
-    query.set("limit", String(params.limit));
-  }
+  query.set("limit", "10");
   if (params?.sortBy) {
     query.set("sortBy", params.sortBy);
   }
@@ -399,6 +414,8 @@ export async function deleteAdminPickupRequest(
 export async function fetchOperatorPickupRequests(params?: {
   search?: string;
   status?: string;
+  startDate?: string;
+  endDate?: string;
   page?: number;
   limit?: number;
   sortBy?: string;
@@ -414,12 +431,16 @@ export async function fetchOperatorPickupRequests(params?: {
   if (params?.status && params.status !== "all") {
     query.set("status", params.status);
   }
+  if (params?.startDate) {
+    query.set("startDate", params.startDate);
+  }
+  if (params?.endDate) {
+    query.set("endDate", params.endDate);
+  }
   if (params?.page) {
     query.set("page", String(params.page));
   }
-  if (params?.limit) {
-    query.set("limit", String(params.limit));
-  }
+  query.set("limit", "10");
   if (params?.sortBy) {
     query.set("sortBy", params.sortBy);
   }

@@ -4,15 +4,14 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   Eye,
-  Loader2,
   MapPin,
   RefreshCw,
-  Search,
 } from "lucide-react";
+import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
+import { SearchFilterBar } from "@/app/components/ui/SearchFilterBar";
+import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -21,6 +20,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/app/components/ui/card";
+import {
+  INITIAL_PAGINATION,
+  useDebouncedValue,
+} from "@/lib/pagination";
 import {
   fetchOperatorPickupRequests,
   type AdminRequestsPagination,
@@ -47,31 +50,20 @@ const STATUS_BADGE_MAP: Record<
 
 export default function OperatorRequestsPage() {
   const [requests, setRequests] = useState<PickupRequestRecord[]>([]);
-  const [pagination, setPagination] = useState<AdminRequestsPagination>({
-    total: 0,
-    page: 1,
-    limit: 10,
-    totalPages: 1,
-  });
+  const [pagination, setPagination] =
+    useState<AdminRequestsPagination>(INITIAL_PAGINATION);
 
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(searchInput.trim(), 350);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [sortBy, setSortBy] = useState("preferredDate");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-      setPage(1);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
 
   const refreshRequests = useCallback(async () => {
     setIsLoading(true);
@@ -80,13 +72,18 @@ export default function OperatorRequestsPage() {
       const data = await fetchOperatorPickupRequests({
         search: debouncedSearch,
         status: statusFilter,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
         page,
-        limit,
+        limit: 10,
         sortBy,
         sortOrder,
       });
       setRequests(data.requests);
       setPagination(data.pagination);
+      if (data.pagination.page !== page) {
+        setPage(data.pagination.page);
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -96,7 +93,7 @@ export default function OperatorRequestsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [debouncedSearch, statusFilter, page, limit, sortBy, sortOrder]);
+  }, [debouncedSearch, statusFilter, startDate, endDate, page, sortBy, sortOrder]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -104,8 +101,10 @@ export default function OperatorRequestsPage() {
     fetchOperatorPickupRequests({
       search: debouncedSearch,
       status: statusFilter,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
       page,
-      limit,
+      limit: 10,
       sortBy,
       sortOrder,
     })
@@ -114,6 +113,9 @@ export default function OperatorRequestsPage() {
           setRequests(data.requests);
           setPagination(data.pagination);
           setErrorMessage(null);
+          if (data.pagination.page !== page) {
+            setPage(data.pagination.page);
+          }
         }
       })
       .catch((error: unknown) => {
@@ -134,7 +136,26 @@ export default function OperatorRequestsPage() {
     return () => {
       isCancelled = true;
     };
-  }, [debouncedSearch, statusFilter, page, limit, sortBy, sortOrder]);
+  }, [debouncedSearch, statusFilter, startDate, endDate, page, sortBy, sortOrder]);
+
+  const hasActiveFilters =
+    searchInput.trim() !== "" ||
+    statusFilter !== "all" ||
+    startDate !== "" ||
+    endDate !== "" ||
+    sortBy !== "preferredDate" ||
+    sortOrder !== "asc";
+
+  const handleClearFilters = () => {
+    setIsLoading(true);
+    setSearchInput("");
+    setStatusFilter("all");
+    setStartDate("");
+    setEndDate("");
+    setSortBy("preferredDate");
+    setSortOrder("asc");
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -180,31 +201,31 @@ export default function OperatorRequestsPage() {
       {/* Search, Filters & Table */}
       <Card>
         <CardHeader className="space-y-4">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <CardTitle>Assigned Pickup Queue</CardTitle>
-              <CardDescription>
-                Showing {requests.length} of {pagination.total} assigned
-                requests
-              </CardDescription>
-            </div>
-
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#065F46]/60" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search request # or customer name..."
-                className="w-full rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/40 py-2 pr-3 pl-9 text-sm text-[#064E3B] placeholder:text-[#065F46]/55 focus:border-[#047857] focus:bg-white focus:outline-none sm:w-72"
-              />
-            </div>
+          <div>
+            <CardTitle>Assigned Pickup Queue</CardTitle>
+            <CardDescription>
+              Search by Request ID, customer name, phone number, or pickup
+              address.
+            </CardDescription>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <SearchFilterBar
+            searchValue={searchInput}
+            onSearchChange={(val) => {
+              setIsLoading(true);
+              setSearchInput(val);
+              setPage(1);
+            }}
+            searchPlaceholder="Search request #, customer name, phone, or pickup address..."
+            totalResults={pagination.total}
+            resultLabel="assigned requests"
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={handleClearFilters}
+          >
             <select
               value={statusFilter}
               onChange={(e) => {
+                setIsLoading(true);
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
@@ -222,17 +243,45 @@ export default function OperatorRequestsPage() {
               <option value="COMPLETED">COMPLETED</option>
             </select>
 
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                setIsLoading(true);
+                setStartDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Pickup date from"
+              title="Pickup date from"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            />
+
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                setIsLoading(true);
+                setEndDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Pickup date to"
+              title="Pickup date to"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            />
+
             <select
               value={sortBy}
               onChange={(e) => {
+                setIsLoading(true);
                 setSortBy(e.target.value);
                 setPage(1);
               }}
               aria-label="Sort by field"
               className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
             >
-              <option value="preferredDate">Sort: Preferred Pickup Date</option>
+              <option value="preferredDate">Sort: Pickup Date</option>
               <option value="createdAt">Sort: Created Date</option>
+              <option value="status">Sort: Request Status</option>
               <option value="totalEstimatedWeightKg">
                 Sort: Estimated Weight
               </option>
@@ -242,40 +291,22 @@ export default function OperatorRequestsPage() {
             <select
               value={sortOrder}
               onChange={(e) => {
+                setIsLoading(true);
                 setSortOrder(e.target.value as "asc" | "desc");
                 setPage(1);
               }}
               aria-label="Sort direction"
               className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
             >
-              <option value="asc">Earliest / Ascending</option>
-              <option value="desc">Latest / Descending</option>
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
             </select>
-
-            <select
-              value={limit}
-              onChange={(e) => {
-                setLimit(Number(e.target.value));
-                setPage(1);
-              }}
-              aria-label="Rows per page"
-              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
-            >
-              <option value={5}>5 per page</option>
-              <option value={10}>10 per page</option>
-              <option value={20}>20 per page</option>
-            </select>
-          </div>
+          </SearchFilterBar>
         </CardHeader>
 
         <CardContent className="space-y-4">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-14 text-sm text-[#065F46]/80">
-              <Loader2 className="h-6 w-6 animate-spin text-[#047857]" />
-              <p className="mt-2 font-medium">
-                Loading your assigned requests...
-              </p>
-            </div>
+            <TableRowsSkeleton rows={5} cols={7} />
           ) : requests.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <ClipboardList className="h-9 w-9 text-[#047857]" />
@@ -373,38 +404,16 @@ export default function OperatorRequestsPage() {
             </div>
           )}
 
-          {/* Backend Pagination */}
-          {pagination.total > 0 && (
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-[#064E3B]/10 pt-4 sm:flex-row">
-              <p className="text-xs font-medium text-[#065F46]/80">
-                Page {pagination.page} of {pagination.totalPages} (
-                {pagination.total} assigned records)
-              </p>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={pagination.page <= 1 || isLoading}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#064E3B]/15 px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-50"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  <span>Previous</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPage((p) => Math.min(pagination.totalPages, p + 1))
-                  }
-                  disabled={pagination.page >= pagination.totalPages || isLoading}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#064E3B]/15 px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-50"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Numbered Backend Pagination */}
+          <NumberedPagination
+            pagination={pagination}
+            onPageChange={(nextPage) => {
+              setIsLoading(true);
+              setPage(nextPage);
+            }}
+            isLoading={isLoading}
+            itemLabel="assigned requests"
+          />
         </CardContent>
       </Card>
     </div>

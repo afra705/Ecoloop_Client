@@ -5,8 +5,6 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Loader2,
   MapPin,
@@ -20,6 +18,8 @@ import {
   User,
   X,
 } from "lucide-react";
+import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
+import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -501,10 +501,7 @@ export default function AdminRecyclingCentersPage() {
 
         <CardContent>
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-14 text-sm text-[#065F46]/80">
-              <Loader2 className="h-6 w-6 animate-spin text-[#047857]" />
-              <p className="mt-2 font-medium">Loading recycling centers...</p>
-            </div>
+            <TableRowsSkeleton rows={5} cols={6} />
           ) : centers.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
@@ -659,39 +656,15 @@ export default function AdminRecyclingCentersPage() {
               </div>
 
               {/* Pagination Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#064E3B]/10 pt-4 text-xs text-[#065F46]">
-                <span>
-                  Page <strong>{pagination.page}</strong> of{" "}
-                  <strong>{pagination.totalPages}</strong> ({pagination.total}{" "}
-                  centers)
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={pagination.page <= 1}
-                    onClick={() => {
-                      setIsLoading(true);
-                      setPage((p) => Math.max(1, p - 1));
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#064E3B]/15 px-3 py-1.5 font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-40"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    <span>Previous</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pagination.page >= pagination.totalPages}
-                    onClick={() => {
-                      setIsLoading(true);
-                      setPage((p) => p + 1);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#064E3B]/15 px-3 py-1.5 font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-40"
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
+              <NumberedPagination
+                pagination={pagination}
+                onPageChange={(nextPage) => {
+                  setIsLoading(true);
+                  setPage(nextPage);
+                }}
+                isLoading={isLoading}
+                itemLabel="centers"
+              />
             </div>
           )}
         </CardContent>

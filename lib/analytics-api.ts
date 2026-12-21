@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "./api-config";
+
 export interface WasteByCategoryItem {
   categoryName: string;
   totalWeightKg: number;
@@ -126,8 +128,7 @@ export interface CustomerAnalyticsData {
   statusDistribution: StatusDistributionItem[];
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 async function fetchJson<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

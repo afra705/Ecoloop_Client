@@ -1,3 +1,6 @@
+import { getApiBaseUrl } from "./api-config";
+import type { PaginationMeta } from "./pagination";
+
 export type CategoryStatus = "active" | "inactive";
 
 export interface WasteCategory {
@@ -14,8 +17,7 @@ export interface WasteCategory {
   updatedAt: string;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 export function resolveCategoryImageUrl(imageUrl: string): string {
   return imageUrl || "";
@@ -75,13 +77,27 @@ export async function fetchActiveCategories(): Promise<WasteCategory[]> {
 export async function fetchAdminCategories(params?: {
   search?: string;
   status?: "all" | CategoryStatus;
-}): Promise<WasteCategory[]> {
+  page?: number;
+  sortBy?: "createdAt" | "name" | "pricePerKg";
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  categories: WasteCategory[];
+  pagination: PaginationMeta;
+}> {
   const query = new URLSearchParams();
   if (params?.search?.trim()) {
     query.set("search", params.search.trim());
   }
   if (params?.status && params.status !== "all") {
     query.set("status", params.status);
+  }
+  query.set("page", String(params?.page ?? 1));
+  query.set("limit", "10");
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
   }
 
   const qs = query.toString();
@@ -93,8 +109,10 @@ export async function fetchAdminCategories(params?: {
     cache: "no-store",
   });
 
-  const data = await parseResponse<{ categories: WasteCategory[] }>(res);
-  return data.categories;
+  return parseResponse<{
+    categories: WasteCategory[];
+    pagination: PaginationMeta;
+  }>(res);
 }
 
 export async function fetchAdminCategoryById(

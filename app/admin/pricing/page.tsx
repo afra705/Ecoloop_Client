@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,6 +10,8 @@ import {
   Tags,
   X,
 } from "lucide-react";
+import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
+import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -24,49 +26,68 @@ import {
   updateAdminCategoryPrice,
   type WasteCategory,
 } from "@/lib/categories-api";
+import {
+  INITIAL_PAGINATION,
+  useDebouncedValue,
+  type PaginationMeta,
+} from "@/lib/pagination";
 
 export default function AdminPricingPage() {
   const [categories, setCategories] = useState<WasteCategory[]>([]);
+  const [pagination, setPagination] =
+    useState<PaginationMeta>(INITIAL_PAGINATION);
   const [draftPrices, setDraftPrices] = useState<Record<string, string>>({});
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearch = useDebouncedValue(searchTerm.trim(), 350);
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const loadCategories = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const data = await fetchAdminCategories({
-        search: searchTerm,
-        status: "all",
-      });
-      setCategories(data);
-      setDraftPrices((prev) => {
-        const next: Record<string, string> = {};
-        for (const cat of data) {
-          next[cat.id] = prev[cat.id] ?? String(cat.pricePerKg);
-        }
-        return next;
-      });
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to load category pricing."
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [searchTerm]);
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void loadCategories();
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [loadCategories]);
+    let isCancelled = false;
+
+    fetchAdminCategories({
+      search: debouncedSearch,
+      status: "all",
+      page,
+    })
+      .then((data) => {
+        if (isCancelled) return;
+        setCategories(data.categories);
+        setPagination(data.pagination);
+        if (data.pagination.page !== page) {
+          setPage(data.pagination.page);
+        }
+        setDraftPrices((prev) => {
+          const next: Record<string, string> = {};
+          for (const cat of data.categories) {
+            next[cat.id] = prev[cat.id] ?? String(cat.pricePerKg);
+          }
+          return next;
+        });
+        setErrorMessage(null);
+      })
+      .catch((error: unknown) => {
+        if (!isCancelled) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to load category pricing."
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [debouncedSearch, page]);
 
   const handleDraftChange = (id: string, value: string) => {
     setDraftPrices((prev) => ({ ...prev, [id]: value }));
@@ -176,19 +197,20 @@ export default function AdminPricingPage() {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setIsLoading(true);
+                setSearchTerm(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search category..."
               className="w-full rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/40 py-2 pr-3 pl-9 text-sm text-[#064E3B] placeholder:text-[#065F46]/55 focus:border-[#047857] focus:bg-white focus:outline-none sm:w-64"
             />
           </div>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="space-y-4">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-14 text-sm text-[#065F46]/80">
-              <Loader2 className="h-6 w-6 animate-spin text-[#047857]" />
-              <p className="mt-2 font-medium">Loading category prices...</p>
-            </div>
+            <TableRowsSkeleton rows={5} cols={6} />
           ) : categories.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
@@ -311,6 +333,16 @@ export default function AdminPricingPage() {
               </table>
             </div>
           )}
+
+          <NumberedPagination
+            pagination={pagination}
+            onPageChange={(nextPage) => {
+              setIsLoading(true);
+              setPage(nextPage);
+            }}
+            isLoading={isLoading}
+            itemLabel="categories"
+          />
         </CardContent>
       </Card>
     </div>

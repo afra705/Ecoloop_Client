@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "./api-config";
 import type { PaymentStatus } from "./pickup-requests-api";
 
 export interface PaymentRecord {
@@ -43,8 +44,7 @@ export interface RequestPaymentStatusResult {
   latestPayment: PaymentRecord | null;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 async function parseResponse<T>(res: Response): Promise<T> {
   const payload = (await res.json().catch(() => null)) as {

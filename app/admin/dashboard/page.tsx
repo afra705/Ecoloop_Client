@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { AdminCharts } from "@/app/components/dashboard/AdminCharts";
+import { DashboardCardsSkeleton } from "@/app/components/ui/Skeleton";
 import { Badge } from "@/app/components/ui/card";
 import {
   fetchAdminAnalytics,
@@ -296,6 +297,9 @@ export default function AdminDashboardPage() {
 
       {/* 9 Structured Overview Summary Cards */}
       <section aria-label="Admin overview metrics">
+        {isLoading && !analytics ? (
+          <DashboardCardsSkeleton count={9} />
+        ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {adminStats.map((stat) => {
             const Icon = stat.icon;
@@ -362,6 +366,7 @@ export default function AdminDashboardPage() {
             );
           })}
         </div>
+        )}
       </section>
 
       {/* 5 Analytics Charts + Area & Recycling Center Tables */}

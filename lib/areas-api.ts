@@ -1,8 +1,12 @@
+import { getApiBaseUrl } from "./api-config";
+import type { PaginationMeta } from "./pagination";
+
 export type AreaStatus = "active" | "inactive";
 
 export interface ServiceArea {
   id: string;
   name: string;
+  code?: string;
   city: string;
   description: string;
   status: AreaStatus;
@@ -12,8 +16,7 @@ export interface ServiceArea {
   updatedAt: string;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 export class AreaApiError extends Error {
   public readonly statusCode: number;
@@ -55,13 +58,27 @@ export async function fetchActiveAreas(): Promise<ServiceArea[]> {
 export async function fetchAdminAreas(params?: {
   search?: string;
   status?: "all" | AreaStatus;
-}): Promise<ServiceArea[]> {
+  page?: number;
+  sortBy?: "createdAt" | "name" | "city";
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  areas: ServiceArea[];
+  pagination: PaginationMeta;
+}> {
   const query = new URLSearchParams();
   if (params?.search?.trim()) {
     query.set("search", params.search.trim());
   }
   if (params?.status && params.status !== "all") {
     query.set("status", params.status);
+  }
+  query.set("page", String(params?.page ?? 1));
+  query.set("limit", "10");
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
   }
 
   const qs = query.toString();
@@ -73,8 +90,10 @@ export async function fetchAdminAreas(params?: {
     cache: "no-store",
   });
 
-  const data = await parseResponse<{ areas: ServiceArea[] }>(res);
-  return data.areas;
+  return parseResponse<{
+    areas: ServiceArea[];
+    pagination: PaginationMeta;
+  }>(res);
 }
 
 export async function fetchAdminAreaById(id: string): Promise<ServiceArea> {

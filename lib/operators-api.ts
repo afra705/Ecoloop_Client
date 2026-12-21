@@ -1,3 +1,6 @@
+import { getApiBaseUrl } from "./api-config";
+import type { PaginationMeta } from "./pagination";
+
 export type OperatorAccountStatus = "active" | "inactive";
 
 export interface OperatorRecord {
@@ -5,11 +8,20 @@ export interface OperatorRecord {
   name: string;
   email: string;
   phone: string;
+  serviceArea?: string;
   status: OperatorAccountStatus;
   assignedRequests: number;
   completedCollections: number;
   pendingCollections: number;
   joinedAt: string;
+}
+
+export interface OperatorOption {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  serviceArea: string;
 }
 
 export interface OperatorAssignedRequest {
@@ -25,8 +37,7 @@ export interface OperatorDetail extends OperatorRecord {
   requests: OperatorAssignedRequest[];
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 export class OperatorApiError extends Error {
   public readonly statusCode: number;
@@ -58,13 +69,32 @@ async function parseResponse<T>(res: Response): Promise<T> {
 export async function fetchOperators(params?: {
   search?: string;
   status?: "all" | OperatorAccountStatus;
-}): Promise<OperatorRecord[]> {
+  serviceArea?: string;
+  page?: number;
+  sortBy?: "createdAt" | "name";
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  operators: OperatorRecord[];
+  pagination: PaginationMeta;
+  serviceAreas: string[];
+}> {
   const query = new URLSearchParams();
   if (params?.search?.trim()) {
     query.set("search", params.search.trim());
   }
   if (params?.status && params.status !== "all") {
     query.set("status", params.status);
+  }
+  if (params?.serviceArea && params.serviceArea !== "all") {
+    query.set("serviceArea", params.serviceArea);
+  }
+  query.set("page", String(params?.page ?? 1));
+  query.set("limit", "10");
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
   }
 
   const qs = query.toString();
@@ -76,7 +106,21 @@ export async function fetchOperators(params?: {
     cache: "no-store",
   });
 
-  const data = await parseResponse<{ operators: OperatorRecord[] }>(res);
+  return parseResponse<{
+    operators: OperatorRecord[];
+    pagination: PaginationMeta;
+    serviceAreas: string[];
+  }>(res);
+}
+
+export async function fetchActiveOperatorOptions(): Promise<OperatorOption[]> {
+  const res = await fetch(`${API_BASE}/admin/operators/options`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  const data = await parseResponse<{ operators: OperatorOption[] }>(res);
   return data.operators;
 }
 

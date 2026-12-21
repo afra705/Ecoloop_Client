@@ -17,6 +17,7 @@ import {
   Scale,
 } from "lucide-react";
 import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
+import { DashboardCardsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -305,6 +306,9 @@ export default function CustomerDashboardPage() {
 
       {/* 6 Structured Summary Cards */}
       <section aria-label="Customer overview metrics">
+        {isLoading && !analytics ? (
+          <DashboardCardsSkeleton count={6} />
+        ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {customerStats.map((stat) => {
             const Icon = stat.icon;
@@ -371,6 +375,7 @@ export default function CustomerDashboardPage() {
             );
           })}
         </div>
+        )}
       </section>
 
       {/* Recent Collection Requests & Request Status Overview */}

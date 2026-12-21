@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "./api-config";
 import type { UserRole } from "./roles";
 
 export type AiChatRole = "user" | "assistant";
@@ -14,8 +15,7 @@ export interface AiChatResponse {
   timestamp: string;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 export async function sendAiChatMessage(params: {
   message: string;

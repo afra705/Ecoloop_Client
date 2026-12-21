@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "./api-config";
+import type { PaginationMeta } from "./pagination";
 import type {
   PickupRequestRecord,
   RecyclingRecordItem,
@@ -24,8 +26,7 @@ export interface OperatorRecyclingDetail {
   summary: OperatorRecyclingSummary;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 async function parseResponse<T>(res: Response): Promise<T> {
   const payload = (await res.json().catch(() => null)) as {
@@ -44,13 +45,35 @@ async function parseResponse<T>(res: Response): Promise<T> {
 export async function fetchOperatorRecyclingRequests(params?: {
   search?: string;
   status?: string;
-}): Promise<OperatorRecyclingDetail[]> {
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  sortBy?: "collectionDate" | "createdAt" | "updatedAt";
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  requests: OperatorRecyclingDetail[];
+  pagination: PaginationMeta;
+}> {
   const query = new URLSearchParams();
   if (params?.search?.trim()) {
     query.set("search", params.search.trim());
   }
   if (params?.status && params.status !== "all") {
     query.set("status", params.status);
+  }
+  if (params?.startDate) {
+    query.set("startDate", params.startDate);
+  }
+  if (params?.endDate) {
+    query.set("endDate", params.endDate);
+  }
+  query.set("page", String(params?.page ?? 1));
+  query.set("limit", "10");
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
   }
 
   const qs = query.toString();
@@ -63,10 +86,10 @@ export async function fetchOperatorRecyclingRequests(params?: {
     }
   );
 
-  const data = await parseResponse<{ requests: OperatorRecyclingDetail[] }>(
-    res
-  );
-  return data.requests;
+  return parseResponse<{
+    requests: OperatorRecyclingDetail[];
+    pagination: PaginationMeta;
+  }>(res);
 }
 
 export async function fetchOperatorRecyclingDetail(

@@ -69,8 +69,8 @@ export function SignUpForm() {
 
     if (!trimmedName) {
       nextErrors.fullName = "Full name is required.";
-    } else if (trimmedName.length < 2) {
-      nextErrors.fullName = "Full name must be at least 2 characters.";
+    } else if (trimmedName.length < 2 || trimmedName.length > 80) {
+      nextErrors.fullName = "Full name must be between 2 and 80 characters.";
     }
 
     if (!trimmedEmail) {

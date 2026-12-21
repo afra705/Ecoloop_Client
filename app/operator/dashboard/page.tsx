@@ -17,6 +17,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { OperatorCharts } from "@/app/components/dashboard/OperatorCharts";
+import { DashboardCardsSkeleton } from "@/app/components/ui/Skeleton";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import {
   fetchOperatorAnalytics,
@@ -354,6 +355,9 @@ export default function OperatorDashboardPage() {
 
       {/* 6 Structured Summary Cards */}
       <section aria-label="Operator overview metrics">
+        {isLoading && !analytics ? (
+          <DashboardCardsSkeleton count={6} />
+        ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {operatorStats.map((stat) => {
             const Icon = stat.icon;
@@ -423,6 +427,7 @@ export default function OperatorDashboardPage() {
             );
           })}
         </div>
+        )}
       </section>
 
       {/* Graphs & Request Status Distribution */}

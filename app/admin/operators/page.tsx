@@ -11,11 +11,13 @@ import {
   Plus,
   Power,
   PowerOff,
-  Search,
   Trash2,
   Users,
   X,
 } from "lucide-react";
+import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
+import { SearchFilterBar } from "@/app/components/ui/SearchFilterBar";
+import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -24,6 +26,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/app/components/ui/card";
+import {
+  INITIAL_PAGINATION,
+  useDebouncedValue,
+  type PaginationMeta,
+} from "@/lib/pagination";
 import {
   createOperator,
   deleteOperator,
@@ -55,8 +62,16 @@ const initialFormState: OperatorFormState = {
 
 export default function AdminOperatorsPage() {
   const [operators, setOperators] = useState<OperatorRecord[]>([]);
+  const [pagination, setPagination] =
+    useState<PaginationMeta>(INITIAL_PAGINATION);
+  const [serviceAreas, setServiceAreas] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearch = useDebouncedValue(searchTerm.trim(), 350);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [serviceAreaFilter, setServiceAreaFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<"createdAt" | "name">("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -91,10 +106,19 @@ export default function AdminOperatorsPage() {
     setErrorMessage(null);
     try {
       const data = await fetchOperators({
-        search: searchTerm,
+        search: debouncedSearch,
         status: statusFilter,
+        serviceArea: serviceAreaFilter,
+        page,
+        sortBy,
+        sortOrder,
       });
-      setOperators(data);
+      setOperators(data.operators);
+      setPagination(data.pagination);
+      setServiceAreas(data.serviceAreas);
+      if (data.pagination.page !== page) {
+        setPage(data.pagination.page);
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -104,14 +128,65 @@ export default function AdminOperatorsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, statusFilter]);
+  }, [debouncedSearch, statusFilter, serviceAreaFilter, page, sortBy, sortOrder]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void loadOperators();
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [loadOperators]);
+    let isCancelled = false;
+
+    fetchOperators({
+      search: debouncedSearch,
+      status: statusFilter,
+      serviceArea: serviceAreaFilter,
+      page,
+      sortBy,
+      sortOrder,
+    })
+      .then((data) => {
+        if (isCancelled) return;
+        setOperators(data.operators);
+        setPagination(data.pagination);
+        setServiceAreas(data.serviceAreas);
+        setErrorMessage(null);
+        if (data.pagination.page !== page) {
+          setPage(data.pagination.page);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCancelled) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to load operator accounts."
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [debouncedSearch, statusFilter, serviceAreaFilter, page, sortBy, sortOrder]);
+
+  const hasActiveFilters =
+    searchTerm.trim() !== "" ||
+    statusFilter !== "all" ||
+    serviceAreaFilter !== "all" ||
+    sortBy !== "createdAt" ||
+    sortOrder !== "desc";
+
+  const handleClearFilters = () => {
+    setIsLoading(true);
+    setSearchTerm("");
+    setStatusFilter("all");
+    setServiceAreaFilter("all");
+    setSortBy("createdAt");
+    setSortOrder("desc");
+    setPage(1);
+  };
 
   const openCreateModal = () => {
     setEditingOperator(null);
@@ -148,8 +223,8 @@ export default function AdminOperatorsPage() {
     const email = formState.email.trim().toLowerCase();
     const phone = formState.phone.trim();
 
-    if (name.length < 2) {
-      setFormError("Full name must be at least 2 characters.");
+    if (name.length < 2 || name.length > 80) {
+      setFormError("Full name must be between 2 and 80 characters.");
       return;
     }
 
@@ -359,7 +434,7 @@ export default function AdminOperatorsPage() {
 
       {/* Search, Filter & Operators Table */}
       <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader className="space-y-4">
           <div>
             <CardTitle>Operator Directory</CardTitle>
             <CardDescription>
@@ -368,43 +443,85 @@ export default function AdminOperatorsPage() {
             </CardDescription>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#065F46]/60" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search name, email, phone..."
-                className="w-full rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/40 py-2 pr-3 pl-9 text-sm text-[#064E3B] placeholder:text-[#065F46]/55 focus:border-[#047857] focus:bg-white focus:outline-none sm:w-60"
-              />
-            </div>
+          <SearchFilterBar
+            searchValue={searchTerm}
+            onSearchChange={(val) => {
+              setIsLoading(true);
+              setSearchTerm(val);
+              setPage(1);
+            }}
+            searchPlaceholder="Search name, email, phone, operator ID, service area..."
+            totalResults={pagination.total}
+            resultLabel="operators"
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={handleClearFilters}
+          >
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setIsLoading(true);
+                setStatusFilter(e.target.value as StatusFilter);
+                setPage(1);
+              }}
+              aria-label="Filter by account status"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            >
+              <option value="all">All Account Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+            </select>
 
-            <div className="inline-flex rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/50 p-1">
-              {(["all", "active", "inactive"] as const).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
-                    statusFilter === status
-                      ? "bg-[#064E3B] text-white shadow-xs"
-                      : "text-[#065F46] hover:bg-white/70"
-                  }`}
-                >
-                  {status}
-                </button>
+            <select
+              value={serviceAreaFilter}
+              onChange={(e) => {
+                setIsLoading(true);
+                setServiceAreaFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by service area"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            >
+              <option value="all">All Service Areas</option>
+              {serviceAreas.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => {
+                setIsLoading(true);
+                setSortBy(e.target.value as "createdAt" | "name");
+                setPage(1);
+              }}
+              aria-label="Sort by field"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            >
+              <option value="createdAt">Sort: Created Date</option>
+              <option value="name">Sort: Operator Name</option>
+            </select>
+
+            <select
+              value={sortOrder}
+              onChange={(e) => {
+                setIsLoading(true);
+                setSortOrder(e.target.value as "asc" | "desc");
+                setPage(1);
+              }}
+              aria-label="Sort direction"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            >
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </SearchFilterBar>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="space-y-4">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-14 text-sm text-[#065F46]/80">
-              <Loader2 className="h-6 w-6 animate-spin text-[#047857]" />
-              <p className="mt-2 font-medium">Loading operators...</p>
-            </div>
+            <TableRowsSkeleton rows={5} cols={6} />
           ) : operators.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
@@ -543,6 +660,16 @@ export default function AdminOperatorsPage() {
               </table>
             </div>
           )}
+
+          <NumberedPagination
+            pagination={pagination}
+            onPageChange={(nextPage) => {
+              setIsLoading(true);
+              setPage(nextPage);
+            }}
+            isLoading={isLoading}
+            itemLabel="operators"
+          />
         </CardContent>
       </Card>
 

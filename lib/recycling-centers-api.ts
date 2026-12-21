@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "./api-config";
+
 export type RecyclingCenterStatus = "active" | "inactive";
 
 export interface RecyclingCenter {
@@ -22,8 +24,7 @@ export interface RecyclingCentersPagination {
   totalPages: number;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 export class RecyclingCenterApiError extends Error {
   public readonly statusCode: number;

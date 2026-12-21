@@ -5,8 +5,6 @@ import {
   AlertCircle,
   Calendar,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   Clock,
   Eye,
@@ -15,13 +13,15 @@ import {
   MapPin,
   Phone,
   RefreshCw,
-  Search,
   Tags,
   Trash2,
   UserCheck,
   X,
   XCircle,
 } from "lucide-react";
+import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
+import { SearchFilterBar } from "@/app/components/ui/SearchFilterBar";
+import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -31,7 +31,15 @@ import {
   CardTitle,
 } from "@/app/components/ui/card";
 import { RequestTimeline } from "@/app/components/pickup/RequestTimeline";
-import { fetchOperators, type OperatorRecord } from "@/lib/operators-api";
+import { fetchActiveAreas, type ServiceArea } from "@/lib/areas-api";
+import {
+  fetchActiveOperatorOptions,
+  type OperatorOption,
+} from "@/lib/operators-api";
+import {
+  INITIAL_PAGINATION,
+  useDebouncedValue,
+} from "@/lib/pagination";
 import {
   approveAdminPickupRequest,
   deleteAdminPickupRequest,
@@ -69,29 +77,29 @@ const STATUS_BADGE_MAP: Record<
 
 export default function AdminRequestsPage() {
   const [requests, setRequests] = useState<PickupRequestRecord[]>([]);
-  const [pagination, setPagination] = useState<AdminRequestsPagination>({
-    total: 0,
-    page: 1,
-    limit: 10,
-    totalPages: 1,
-  });
+  const [pagination, setPagination] =
+    useState<AdminRequestsPagination>(INITIAL_PAGINATION);
 
   // Backend query parameters
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(searchInput.trim(), 350);
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
+  const [operatorFilter, setOperatorFilter] = useState("all");
+  const [areaFilter, setAreaFilter] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Active operators for approval & reassignment
-  const [activeOperators, setActiveOperators] = useState<OperatorRecord[]>([]);
+  // Active operators & areas for filtering and assignment
+  const [activeOperators, setActiveOperators] = useState<OperatorOption[]>([]);
+  const [activeAreas, setActiveAreas] = useState<ServiceArea[]>([]);
 
   // Details & Management Modal
   const [viewingRequest, setViewingRequest] =
@@ -107,27 +115,18 @@ export default function AdminRequestsPage() {
     null
   );
 
-  // Debounce search and reset page to 1
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-      setPage(1);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  // Load active operators once
+  // Load active operators and areas once
   useEffect(() => {
     let isCancelled = false;
-    fetchOperators({ status: "active" })
-      .then((ops) => {
-        if (!isCancelled) {
-          setActiveOperators(ops);
-        }
-      })
-      .catch(() => {
-        // Handled when opening action dropdowns
-      });
+    Promise.all([
+      fetchActiveOperatorOptions().catch(() => [] as OperatorOption[]),
+      fetchActiveAreas().catch(() => [] as ServiceArea[]),
+    ]).then(([ops, areas]) => {
+      if (!isCancelled) {
+        setActiveOperators(ops);
+        setActiveAreas(areas);
+      }
+    });
     return () => {
       isCancelled = true;
     };
@@ -141,13 +140,20 @@ export default function AdminRequestsPage() {
         search: debouncedSearch,
         status: statusFilter,
         paymentStatus: paymentFilter,
+        operatorId: operatorFilter,
+        areaId: areaFilter,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
         page,
-        limit,
+        limit: 10,
         sortBy,
         sortOrder,
       });
       setRequests(data.requests);
       setPagination(data.pagination);
+      if (data.pagination.page !== page) {
+        setPage(data.pagination.page);
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -161,8 +167,11 @@ export default function AdminRequestsPage() {
     debouncedSearch,
     statusFilter,
     paymentFilter,
+    operatorFilter,
+    areaFilter,
+    startDate,
+    endDate,
     page,
-    limit,
     sortBy,
     sortOrder,
   ]);
@@ -174,8 +183,12 @@ export default function AdminRequestsPage() {
       search: debouncedSearch,
       status: statusFilter,
       paymentStatus: paymentFilter,
+      operatorId: operatorFilter,
+      areaId: areaFilter,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
       page,
-      limit,
+      limit: 10,
       sortBy,
       sortOrder,
     })
@@ -184,6 +197,9 @@ export default function AdminRequestsPage() {
           setRequests(data.requests);
           setPagination(data.pagination);
           setErrorMessage(null);
+          if (data.pagination.page !== page) {
+            setPage(data.pagination.page);
+          }
         }
       })
       .catch((error: unknown) => {
@@ -208,11 +224,39 @@ export default function AdminRequestsPage() {
     debouncedSearch,
     statusFilter,
     paymentFilter,
+    operatorFilter,
+    areaFilter,
+    startDate,
+    endDate,
     page,
-    limit,
     sortBy,
     sortOrder,
   ]);
+
+  const hasActiveFilters =
+    searchInput.trim() !== "" ||
+    statusFilter !== "all" ||
+    paymentFilter !== "all" ||
+    operatorFilter !== "all" ||
+    areaFilter !== "all" ||
+    startDate !== "" ||
+    endDate !== "" ||
+    sortBy !== "createdAt" ||
+    sortOrder !== "desc";
+
+  const handleClearFilters = () => {
+    setIsLoading(true);
+    setSearchInput("");
+    setStatusFilter("all");
+    setPaymentFilter("all");
+    setOperatorFilter("all");
+    setAreaFilter("all");
+    setStartDate("");
+    setEndDate("");
+    setSortBy("createdAt");
+    setSortOrder("desc");
+    setPage(1);
+  };
 
   const openDetailsModal = async (req: PickupRequestRecord) => {
     setViewingRequest(req);
@@ -419,32 +463,33 @@ export default function AdminRequestsPage() {
       {/* Search, Filters, Sort & Requests Table */}
       <Card>
         <CardHeader className="space-y-4">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
               <CardTitle>Collection Requests</CardTitle>
               <CardDescription>
-                Showing {requests.length} of {pagination.total} matching
-                requests
+                Search by Request ID, customer name, email, phone, pickup
+                address, assigned operator, or status.
               </CardDescription>
-            </div>
-
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#065F46]/60" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search request # or customer name..."
-                className="w-full rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/40 py-2 pr-3 pl-9 text-sm text-[#064E3B] placeholder:text-[#065F46]/55 focus:border-[#047857] focus:bg-white focus:outline-none sm:w-72"
-              />
             </div>
           </div>
 
-          {/* Backend Filters & Sorting Controls */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          <SearchFilterBar
+            searchValue={searchInput}
+            onSearchChange={(val) => {
+              setIsLoading(true);
+              setSearchInput(val);
+              setPage(1);
+            }}
+            searchPlaceholder="Search request #, customer, phone, address, operator, status..."
+            totalResults={pagination.total}
+            resultLabel="requests"
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={handleClearFilters}
+          >
             <select
               value={statusFilter}
               onChange={(e) => {
+                setIsLoading(true);
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
@@ -466,8 +511,46 @@ export default function AdminRequestsPage() {
             </select>
 
             <select
+              value={operatorFilter}
+              onChange={(e) => {
+                setIsLoading(true);
+                setOperatorFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by assigned operator"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            >
+              <option value="all">All Operators</option>
+              <option value="unassigned">Unassigned Only</option>
+              {activeOperators.map((op) => (
+                <option key={op.id} value={op.id}>
+                  Operator: {op.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={areaFilter}
+              onChange={(e) => {
+                setIsLoading(true);
+                setAreaFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by service area"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            >
+              <option value="all">All Service Areas</option>
+              {activeAreas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  Area: {area.name}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={paymentFilter}
               onChange={(e) => {
+                setIsLoading(true);
                 setPaymentFilter(e.target.value);
                 setPage(1);
               }}
@@ -481,9 +564,36 @@ export default function AdminRequestsPage() {
               <option value="FAILED">FAILED</option>
             </select>
 
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                setIsLoading(true);
+                setStartDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Pickup date from"
+              title="Pickup date from"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            />
+
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                setIsLoading(true);
+                setEndDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Pickup date to"
+              title="Pickup date to"
+              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
+            />
+
             <select
               value={sortBy}
               onChange={(e) => {
+                setIsLoading(true);
                 setSortBy(e.target.value);
                 setPage(1);
               }}
@@ -491,49 +601,32 @@ export default function AdminRequestsPage() {
               className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
             >
               <option value="createdAt">Sort: Created Date</option>
-              <option value="preferredDate">Sort: Preferred Date</option>
+              <option value="preferredDate">Sort: Pickup Date</option>
+              <option value="status">Sort: Request Status</option>
               <option value="totalEstimatedFee">Sort: Estimated Fee</option>
               <option value="totalEstimatedWeightKg">Sort: Weight (kg)</option>
               <option value="requestNumber">Sort: Request Number</option>
-              <option value="status">Sort: Status</option>
             </select>
 
             <select
               value={sortOrder}
               onChange={(e) => {
+                setIsLoading(true);
                 setSortOrder(e.target.value as "asc" | "desc");
                 setPage(1);
               }}
               aria-label="Sort direction"
               className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
             >
-              <option value="desc">Newest / Highest First</option>
-              <option value="asc">Oldest / Lowest First</option>
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
             </select>
-
-            <select
-              value={limit}
-              onChange={(e) => {
-                setLimit(Number(e.target.value));
-                setPage(1);
-              }}
-              aria-label="Rows per page"
-              className="rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] focus:border-[#047857] focus:outline-none"
-            >
-              <option value={5}>5 per page</option>
-              <option value={10}>10 per page</option>
-              <option value={20}>20 per page</option>
-              <option value={50}>50 per page</option>
-            </select>
-          </div>
+          </SearchFilterBar>
         </CardHeader>
 
         <CardContent className="space-y-4">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-14 text-sm text-[#065F46]/80">
-              <Loader2 className="h-6 w-6 animate-spin text-[#047857]" />
-              <p className="mt-2 font-medium">Loading collection requests...</p>
-            </div>
+            <TableRowsSkeleton rows={5} cols={7} />
           ) : requests.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <ClipboardList className="h-9 w-9 text-[#047857]" />
@@ -694,38 +787,16 @@ export default function AdminRequestsPage() {
             </div>
           )}
 
-          {/* Backend Pagination Bar */}
-          {pagination.total > 0 && (
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-[#064E3B]/10 pt-4 sm:flex-row">
-              <p className="text-xs font-medium text-[#065F46]/80">
-                Page {pagination.page} of {pagination.totalPages} (
-                {pagination.total} total records)
-              </p>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={pagination.page <= 1 || isLoading}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#064E3B]/15 px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-50"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  <span>Previous</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPage((p) => Math.min(pagination.totalPages, p + 1))
-                  }
-                  disabled={pagination.page >= pagination.totalPages || isLoading}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#064E3B]/15 px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-50"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Numbered Backend Pagination Bar */}
+          <NumberedPagination
+            pagination={pagination}
+            onPageChange={(nextPage) => {
+              setIsLoading(true);
+              setPage(nextPage);
+            }}
+            isLoading={isLoading}
+            itemLabel="collection requests"
+          />
         </CardContent>
       </Card>
 

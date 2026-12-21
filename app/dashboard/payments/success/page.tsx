@@ -47,6 +47,9 @@ function PaymentSuccessContent() {
       const result = await fetchRequestPaymentStatus(requestId, sessionId);
       setStatusData(result);
       setErrorMessage(null);
+      if (result.paymentStatus === "PAID") {
+        window.dispatchEvent(new Event("ecoloop:requests-updated"));
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -71,6 +74,9 @@ function PaymentSuccessContent() {
         if (!isCancelled) {
           setStatusData(result);
           setErrorMessage(null);
+          if (result.paymentStatus === "PAID") {
+            window.dispatchEvent(new Event("ecoloop:requests-updated"));
+          }
         }
       })
       .catch((error: unknown) => {
@@ -93,13 +99,15 @@ function PaymentSuccessContent() {
     };
   }, [requestId, sessionId]);
 
-  // Poll backend while waiting for Stripe webhook verification
+  const currentPaymentStatus = statusData?.paymentStatus;
+
+  // Poll backend while waiting for Stripe webhook / session verification
   useEffect(() => {
     if (
       !requestId ||
-      !statusData ||
-      statusData.paymentStatus === "PAID" ||
-      statusData.paymentStatus === "FAILED"
+      !currentPaymentStatus ||
+      currentPaymentStatus === "PAID" ||
+      currentPaymentStatus === "FAILED"
     ) {
       return;
     }
@@ -115,6 +123,9 @@ function PaymentSuccessContent() {
       fetchRequestPaymentStatus(requestId, sessionId)
         .then((result) => {
           setStatusData(result);
+          if (result.paymentStatus === "PAID") {
+            window.dispatchEvent(new Event("ecoloop:requests-updated"));
+          }
         })
         .catch(() => {
           // Keep polling quietly on transient errors
@@ -122,7 +133,7 @@ function PaymentSuccessContent() {
     }, 2500);
 
     return () => clearInterval(interval);
-  }, [requestId, sessionId, statusData]);
+  }, [requestId, sessionId, currentPaymentStatus]);
 
   if (!requestId) {
     return (

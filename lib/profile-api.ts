@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "./api-config";
 import type { UserRole } from "@/lib/roles";
 
 export interface UserProfile {
@@ -29,8 +30,7 @@ export interface UpdateProfilePayload {
   department?: string;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const API_BASE = getApiBaseUrl();
 
 export class ProfileApiError extends Error {
   public readonly statusCode: number;

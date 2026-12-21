@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getBackendOrigin } from "./lib/api-config";
 import { getRole, ROLE_DASHBOARD_MAP, type UserRole } from "./lib/roles";
 
-const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_URL ?? "http://localhost:5000";
+const AUTH_URL = getBackendOrigin();
 
 const routeRoles: { prefix: string; role: UserRole }[] = [
   { prefix: "/admin", role: "admin" },
