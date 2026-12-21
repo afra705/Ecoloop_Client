@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 
 export type PickupRequestStatus =
   | "REQUESTED"
@@ -230,9 +231,8 @@ export async function uploadWasteItemImage(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("image", file);
 
-  const res = await fetch(`${API_BASE}/uploads/image`, {
+  const res = await authorizedFetch(`${API_BASE}/uploads/image`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -243,10 +243,9 @@ export async function uploadWasteItemImage(file: File): Promise<string> {
 export async function createPickupRequest(
   input: CreatePickupRequestPayload
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/pickup-requests`, {
+  const res = await authorizedFetch(`${API_BASE}/pickup-requests`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -255,9 +254,8 @@ export async function createPickupRequest(
 }
 
 export async function fetchMyPickupRequests(): Promise<PickupRequestRecord[]> {
-  const res = await fetch(`${API_BASE}/pickup-requests/my`, {
+  const res = await authorizedFetch(`${API_BASE}/pickup-requests/my`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -268,9 +266,8 @@ export async function fetchMyPickupRequests(): Promise<PickupRequestRecord[]> {
 export async function fetchMyPickupRequestById(
   id: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/pickup-requests/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/pickup-requests/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -330,9 +327,8 @@ export async function fetchAdminPickupRequests(params?: {
   const qs = query.toString();
   const url = `${API_BASE}/admin/requests${qs ? `?${qs}` : ""}`;
 
-  const res = await fetch(url, {
+  const res = await authorizedFetch(url, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -345,9 +341,8 @@ export async function fetchAdminPickupRequests(params?: {
 export async function fetchAdminPickupRequestById(
   id: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/admin/requests/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/requests/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -359,10 +354,9 @@ export async function approveAdminPickupRequest(
   id: string,
   operatorId: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/admin/requests/${id}/approve`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/requests/${id}/approve`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ operatorId }),
   });
 
@@ -374,10 +368,9 @@ export async function rejectAdminPickupRequest(
   id: string,
   reason: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/admin/requests/${id}/reject`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/requests/${id}/reject`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ reason }),
   });
 
@@ -389,10 +382,9 @@ export async function reassignAdminPickupRequest(
   id: string,
   operatorId: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/admin/requests/${id}/reassign`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/requests/${id}/reassign`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ operatorId }),
   });
 
@@ -403,9 +395,8 @@ export async function reassignAdminPickupRequest(
 export async function deleteAdminPickupRequest(
   id: string
 ): Promise<{ deletedId: string }> {
-  const res = await fetch(`${API_BASE}/admin/requests/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/requests/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   return parseResponse<{ deletedId: string }>(res);
@@ -451,9 +442,8 @@ export async function fetchOperatorPickupRequests(params?: {
   const qs = query.toString();
   const url = `${API_BASE}/operator/requests${qs ? `?${qs}` : ""}`;
 
-  const res = await fetch(url, {
+  const res = await authorizedFetch(url, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -466,9 +456,8 @@ export async function fetchOperatorPickupRequests(params?: {
 export async function fetchOperatorPickupRequestById(
   id: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/operator/requests/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/operator/requests/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -480,10 +469,9 @@ export async function scheduleOperatorPickupRequest(
   id: string,
   input: { confirmedDate: string; confirmedTimeSlot: string }
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(`${API_BASE}/operator/requests/${id}/schedule`, {
+  const res = await authorizedFetch(`${API_BASE}/operator/requests/${id}/schedule`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -510,9 +498,8 @@ export async function recordOperatorWasteCollection(
     }
     formData.append("image", input.imageFile);
 
-    const res = await fetch(`${API_BASE}/operator/requests/${id}/collect`, {
+    const res = await authorizedFetch(`${API_BASE}/operator/requests/${id}/collect`, {
       method: "POST",
-      credentials: "include",
       body: formData,
     });
 
@@ -520,10 +507,9 @@ export async function recordOperatorWasteCollection(
     return data.request;
   }
 
-  const res = await fetch(`${API_BASE}/operator/requests/${id}/collect`, {
+  const res = await authorizedFetch(`${API_BASE}/operator/requests/${id}/collect`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({
       items: input.items,
       collectionDate: input.collectionDate,
@@ -539,9 +525,8 @@ export async function recordOperatorWasteCollection(
 export async function fetchOperatorFinalFee(
   id: string
 ): Promise<CalculatedFinalFeeSummary> {
-  const res = await fetch(`${API_BASE}/operator/requests/${id}/final-fee`, {
+  const res = await authorizedFetch(`${API_BASE}/operator/requests/${id}/final-fee`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -554,11 +539,10 @@ export async function fetchOperatorFinalFee(
 export async function confirmOperatorFinalFee(
   id: string
 ): Promise<PickupRequestRecord> {
-  const res = await fetch(
+  const res = await authorizedFetch(
     `${API_BASE}/operator/requests/${id}/confirm-final-fee`,
     {
       method: "POST",
-      credentials: "include",
     }
   );
 

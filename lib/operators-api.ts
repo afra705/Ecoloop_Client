@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { PaginationMeta } from "./pagination";
 
 export type OperatorAccountStatus = "active" | "inactive";
@@ -100,9 +101,8 @@ export async function fetchOperators(params?: {
   const qs = query.toString();
   const url = `${API_BASE}/admin/operators${qs ? `?${qs}` : ""}`;
 
-  const res = await fetch(url, {
+  const res = await authorizedFetch(url, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -114,9 +114,8 @@ export async function fetchOperators(params?: {
 }
 
 export async function fetchActiveOperatorOptions(): Promise<OperatorOption[]> {
-  const res = await fetch(`${API_BASE}/admin/operators/options`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/operators/options`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -125,9 +124,8 @@ export async function fetchActiveOperatorOptions(): Promise<OperatorOption[]> {
 }
 
 export async function fetchOperatorById(id: string): Promise<OperatorDetail> {
-  const res = await fetch(`${API_BASE}/admin/operators/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/operators/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -141,10 +139,9 @@ export async function createOperator(input: {
   phone: string;
   password: string;
 }): Promise<OperatorRecord> {
-  const res = await fetch(`${API_BASE}/admin/operators`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/operators`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -156,10 +153,9 @@ export async function updateOperator(
   id: string,
   input: { name: string; phone: string; email: string }
 ): Promise<OperatorRecord> {
-  const res = await fetch(`${API_BASE}/admin/operators/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/operators/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -171,10 +167,9 @@ export async function updateOperatorStatus(
   id: string,
   status: OperatorAccountStatus
 ): Promise<OperatorRecord> {
-  const res = await fetch(`${API_BASE}/admin/operators/${id}/status`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/operators/${id}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ status }),
   });
 
@@ -185,9 +180,8 @@ export async function updateOperatorStatus(
 export async function deleteOperator(
   id: string
 ): Promise<{ deletedId: string }> {
-  const res = await fetch(`${API_BASE}/admin/operators/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/operators/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   return parseResponse<{ deletedId: string }>(res);

@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { PaginationMeta } from "./pagination";
 import type {
   PickupRequestRecord,
@@ -77,11 +78,10 @@ export async function fetchOperatorRecyclingRequests(params?: {
   }
 
   const qs = query.toString();
-  const res = await fetch(
+  const res = await authorizedFetch(
     `${API_BASE}/operator/recycling${qs ? `?${qs}` : ""}`,
     {
       method: "GET",
-      credentials: "include",
       cache: "no-store",
     }
   );
@@ -95,9 +95,8 @@ export async function fetchOperatorRecyclingRequests(params?: {
 export async function fetchOperatorRecyclingDetail(
   requestId: string
 ): Promise<OperatorRecyclingDetail> {
-  const res = await fetch(`${API_BASE}/operator/recycling/${requestId}`, {
+  const res = await authorizedFetch(`${API_BASE}/operator/recycling/${requestId}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -107,9 +106,8 @@ export async function fetchOperatorRecyclingDetail(
 export async function fetchActiveRecyclingCenters(): Promise<
   ActiveRecyclingCenter[]
 > {
-  const res = await fetch(`${API_BASE}/operator/recycling/centers`, {
+  const res = await authorizedFetch(`${API_BASE}/operator/recycling/centers`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -127,12 +125,11 @@ export async function processCategoryRecycling(
     notes?: string;
   }
 ): Promise<OperatorRecyclingDetail> {
-  const res = await fetch(
+  const res = await authorizedFetch(
     `${API_BASE}/operator/recycling/${requestId}/categories/${categoryId}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify(payload),
     }
   );
@@ -143,11 +140,10 @@ export async function processCategoryRecycling(
 export async function completeOperatorRecyclingRequest(
   requestId: string
 ): Promise<OperatorRecyclingDetail> {
-  const res = await fetch(
+  const res = await authorizedFetch(
     `${API_BASE}/operator/recycling/${requestId}/complete`,
     {
       method: "PATCH",
-      credentials: "include",
     }
   );
 
@@ -157,9 +153,8 @@ export async function completeOperatorRecyclingRequest(
 export async function fetchAdminRecyclingRecords(): Promise<
   OperatorRecyclingDetail[]
 > {
-  const res = await fetch(`${API_BASE}/admin/recycling`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/recycling`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 

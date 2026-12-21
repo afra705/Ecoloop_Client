@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { UserRole } from "./roles";
 
 export type AiChatRole = "user" | "assistant";
@@ -21,9 +22,8 @@ export async function sendAiChatMessage(params: {
   message: string;
   history: AiChatHistoryMessage[];
 }): Promise<AiChatResponse> {
-  const res = await fetch(`${API_BASE}/ai/chat`, {
+  const res = await authorizedFetch(`${API_BASE}/ai/chat`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },

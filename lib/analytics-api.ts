@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 
 export interface WasteByCategoryItem {
   categoryName: string;
@@ -131,9 +132,8 @@ export interface CustomerAnalyticsData {
 const API_BASE = getApiBaseUrl();
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await authorizedFetch(`${API_BASE}${path}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 

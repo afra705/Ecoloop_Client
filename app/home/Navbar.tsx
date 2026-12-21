@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { clearAuthTokenCache } from "@/lib/authenticated-fetch";
 import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 import { ROLE_PROFILE_ROUTES } from "@/app/components/dashboard/dashboard-nav";
 
@@ -93,6 +94,7 @@ export function Navbar() {
     setIsLoggingOut(true);
 
     try {
+      clearAuthTokenCache();
       await authClient.signOut();
       closeMenu();
       router.push("/");

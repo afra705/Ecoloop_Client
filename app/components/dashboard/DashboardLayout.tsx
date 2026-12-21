@@ -29,6 +29,7 @@ import {
   fetchOperatorAnalytics,
 } from "@/lib/analytics-api";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthTokenCache } from "@/lib/authenticated-fetch";
 import type { UserRole } from "@/lib/roles";
 import { RequestPickupModal } from "../pickup/RequestPickupModal";
 import { NotificationBell } from "../notifications/NotificationBell";
@@ -206,6 +207,7 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
     setIsLoggingOut(true);
     setShowProfileMenu(false);
     try {
+      clearAuthTokenCache();
       await authClient.signOut();
       router.replace("/sign-in");
     } finally {

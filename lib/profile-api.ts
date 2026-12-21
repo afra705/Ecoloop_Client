@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { UserRole } from "@/lib/roles";
 
 export interface UserProfile {
@@ -60,9 +61,8 @@ async function parseResponse<T>(res: Response): Promise<T> {
 }
 
 export async function fetchMyProfile(): Promise<UserProfile> {
-  const res = await fetch(`${API_BASE}/profile`, {
+  const res = await authorizedFetch(`${API_BASE}/profile`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -73,12 +73,11 @@ export async function fetchMyProfile(): Promise<UserProfile> {
 export async function updateMyProfile(
   payload: UpdateProfilePayload
 ): Promise<UserProfile> {
-  const res = await fetch(`${API_BASE}/profile`, {
+  const res = await authorizedFetch(`${API_BASE}/profile`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
     },
-    credentials: "include",
     body: JSON.stringify(payload),
   });
 
@@ -90,9 +89,8 @@ export async function uploadProfileImage(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("image", file);
 
-  const res = await fetch(`${API_BASE}/uploads/image`, {
+  const res = await authorizedFetch(`${API_BASE}/uploads/image`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 

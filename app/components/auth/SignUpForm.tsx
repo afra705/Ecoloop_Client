@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { authClient, signInWithGoogle } from "@/lib/auth-client";
 import { AuthInput } from "./AuthInput";
 import { AuthStatusAlert } from "./AuthStatusAlert";
 import { GoogleAuthButton } from "./GoogleAuthButton";
@@ -165,12 +165,25 @@ export function SignUpForm() {
     }
   };
 
-  const handleGoogleClick = () => {
-    setStatus({
-      type: "info",
-      message:
-        "Google Sign Up UI is ready — wire Better Auth social sign-in when configured.",
-    });
+  const handleGoogleClick = async () => {
+    setStatus(null);
+    setIsLoading(true);
+    try {
+      const errorMessage = await signInWithGoogle();
+      if (errorMessage) {
+        setStatus({
+          type: "error",
+          message: errorMessage,
+        });
+        setIsLoading(false);
+      }
+    } catch {
+      setStatus({
+        type: "error",
+        message: "Unable to start Google sign-up right now. Please try again.",
+      });
+      setIsLoading(false);
+    }
   };
 
   return (

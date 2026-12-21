@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { useRouter, useSearchParams } from "next/navigation";
+import { authClient, signInWithGoogle } from "@/lib/auth-client";
+import { clearAuthTokenCache } from "@/lib/authenticated-fetch";
 import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 import { AuthInput } from "./AuthInput";
 import { AuthStatusAlert } from "./AuthStatusAlert";
@@ -21,6 +22,26 @@ interface SignInFormErrors {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function OAuthErrorBanner() {
+  const searchParams = useSearchParams();
+  const authError = searchParams.get("error");
+
+  if (!authError) {
+    return null;
+  }
+
+  return (
+    <AuthStatusAlert
+      type="error"
+      message={
+        authError === "banned"
+          ? "Your account has been deactivated. Please contact an administrator."
+          : "Google sign-in could not be completed. Please try again."
+      }
+    />
+  );
+}
 
 export function SignInForm() {
   const router = useRouter();
@@ -78,6 +99,7 @@ export function SignInForm() {
     }
 
     setIsLoading(true);
+    clearAuthTokenCache();
     try {
       const { error } = await authClient.signIn.email({
         email: values.email.trim(),
@@ -118,17 +140,36 @@ export function SignInForm() {
     }
   };
 
-  const handleGoogleClick = () => {
-    setStatus({
-      type: "info",
-      message:
-        "Google Sign In UI is ready — wire Better Auth social sign-in when configured.",
-    });
+  const handleGoogleClick = async () => {
+    setStatus(null);
+    setIsLoading(true);
+    try {
+      const errorMessage = await signInWithGoogle();
+      if (errorMessage) {
+        setStatus({
+          type: "error",
+          message: errorMessage,
+        });
+        setIsLoading(false);
+      }
+    } catch {
+      setStatus({
+        type: "error",
+        message: "Unable to start Google sign-in right now. Please try again.",
+      });
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="space-y-5">
-      {status && <AuthStatusAlert type={status.type} message={status.message} />}
+      {status ? (
+        <AuthStatusAlert type={status.type} message={status.message} />
+      ) : (
+        <Suspense fallback={null}>
+          <OAuthErrorBanner />
+        </Suspense>
+      )}
 
       <GoogleAuthButton
         label="Continue with Google"

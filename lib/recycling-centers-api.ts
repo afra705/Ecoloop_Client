@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 
 export type RecyclingCenterStatus = "active" | "inactive";
 
@@ -56,9 +57,8 @@ async function parseResponse<T>(res: Response): Promise<T> {
 export async function fetchActiveRecyclingCentersList(): Promise<
   RecyclingCenter[]
 > {
-  const res = await fetch(`${API_BASE}/recycling-centers`, {
+  const res = await authorizedFetch(`${API_BASE}/recycling-centers`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -100,9 +100,8 @@ export async function fetchAdminRecyclingCenters(params?: {
   const qs = query.toString();
   const url = `${API_BASE}/admin/recycling-centers${qs ? `?${qs}` : ""}`;
 
-  const res = await fetch(url, {
+  const res = await authorizedFetch(url, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -115,9 +114,8 @@ export async function fetchAdminRecyclingCenters(params?: {
 export async function fetchAdminRecyclingCenterById(
   id: string
 ): Promise<RecyclingCenter> {
-  const res = await fetch(`${API_BASE}/admin/recycling-centers/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/recycling-centers/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -134,10 +132,9 @@ export async function createAdminRecyclingCenter(input: {
   description?: string;
   status: RecyclingCenterStatus;
 }): Promise<RecyclingCenter> {
-  const res = await fetch(`${API_BASE}/admin/recycling-centers`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/recycling-centers`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -157,10 +154,9 @@ export async function updateAdminRecyclingCenter(
     status?: RecyclingCenterStatus;
   }
 ): Promise<RecyclingCenter> {
-  const res = await fetch(`${API_BASE}/admin/recycling-centers/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/recycling-centers/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -172,10 +168,9 @@ export async function updateAdminRecyclingCenterStatus(
   id: string,
   status: RecyclingCenterStatus
 ): Promise<RecyclingCenter> {
-  const res = await fetch(`${API_BASE}/admin/recycling-centers/${id}/status`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/recycling-centers/${id}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ status }),
   });
 
@@ -186,9 +181,8 @@ export async function updateAdminRecyclingCenterStatus(
 export async function deleteAdminRecyclingCenter(
   id: string
 ): Promise<{ deletedId: string }> {
-  const res = await fetch(`${API_BASE}/admin/recycling-centers/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/recycling-centers/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   return parseResponse<{ deletedId: string }>(res);

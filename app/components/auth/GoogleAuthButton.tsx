@@ -10,7 +10,7 @@ interface GoogleAuthButtonProps {
 }
 
 /**
- * UI-only Google auth button ready to be wired to Better Auth social sign-in.
+ * Google OAuth action button wired to Better Auth social sign-in.
  */
 export function GoogleAuthButton({
   label,

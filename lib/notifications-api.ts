@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { UserRole } from "./roles";
 
 export type NotificationType =
@@ -73,18 +74,16 @@ export async function fetchNotifications(options?: {
     params.set("unreadOnly", "true");
   }
 
-  const res = await fetch(`${API_BASE}/notifications?${params.toString()}`, {
+  const res = await authorizedFetch(`${API_BASE}/notifications?${params.toString()}`, {
     method: "GET",
-    credentials: "include",
   });
 
   return parseResponse<NotificationsListResponse>(res);
 }
 
 export async function fetchUnreadNotificationCount(): Promise<number> {
-  const res = await fetch(`${API_BASE}/notifications/unread-count`, {
+  const res = await authorizedFetch(`${API_BASE}/notifications/unread-count`, {
     method: "GET",
-    credentials: "include",
   });
 
   const data = await parseResponse<{ unreadCount: number }>(res);
@@ -94,9 +93,8 @@ export async function fetchUnreadNotificationCount(): Promise<number> {
 export async function markNotificationAsRead(
   notificationId: string
 ): Promise<NotificationItem> {
-  const res = await fetch(`${API_BASE}/notifications/${notificationId}/read`, {
+  const res = await authorizedFetch(`${API_BASE}/notifications/${notificationId}/read`, {
     method: "PATCH",
-    credentials: "include",
   });
 
   const data = await parseResponse<{ notification: NotificationItem }>(res);
@@ -107,9 +105,8 @@ export async function markAllNotificationsAsRead(): Promise<{
   modifiedCount: number;
   unreadCount: number;
 }> {
-  const res = await fetch(`${API_BASE}/notifications/read-all`, {
+  const res = await authorizedFetch(`${API_BASE}/notifications/read-all`, {
     method: "PATCH",
-    credentials: "include",
   });
 
   return parseResponse<{ modifiedCount: number; unreadCount: number }>(res);

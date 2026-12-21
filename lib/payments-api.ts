@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { PaymentStatus } from "./pickup-requests-api";
 
 export interface PaymentRecord {
@@ -63,10 +64,9 @@ async function parseResponse<T>(res: Response): Promise<T> {
 export async function createStripeCheckoutSession(
   requestId: string
 ): Promise<CheckoutSessionResult> {
-  const res = await fetch(`${API_BASE}/payments/create-checkout-session`, {
+  const res = await authorizedFetch(`${API_BASE}/payments/create-checkout-session`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ requestId }),
   });
 
@@ -76,9 +76,8 @@ export async function createStripeCheckoutSession(
 export async function cancelStripeCheckoutSession(
   sessionId: string
 ): Promise<{ cancelled: boolean; paymentStatus: PaymentStatus }> {
-  const res = await fetch(`${API_BASE}/payments/session/${sessionId}/cancel`, {
+  const res = await authorizedFetch(`${API_BASE}/payments/session/${sessionId}/cancel`, {
     method: "POST",
-    credentials: "include",
   });
 
   return parseResponse<{ cancelled: boolean; paymentStatus: PaymentStatus }>(
@@ -96,11 +95,10 @@ export async function fetchRequestPaymentStatus(
   }
   const qs = query.toString();
 
-  const res = await fetch(
+  const res = await authorizedFetch(
     `${API_BASE}/payments/request/${requestId}/status${qs ? `?${qs}` : ""}`,
     {
       method: "GET",
-      credentials: "include",
       cache: "no-store",
     }
   );
@@ -117,9 +115,8 @@ export async function fetchMyPayments(
   }
   const qs = query.toString();
 
-  const res = await fetch(`${API_BASE}/payments${qs ? `?${qs}` : ""}`, {
+  const res = await authorizedFetch(`${API_BASE}/payments${qs ? `?${qs}` : ""}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -128,9 +125,8 @@ export async function fetchMyPayments(
 }
 
 export async function fetchMyPaymentById(id: string): Promise<PaymentRecord> {
-  const res = await fetch(`${API_BASE}/payments/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/payments/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 

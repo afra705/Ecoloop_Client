@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { PaginationMeta } from "./pagination";
 
 export type AreaStatus = "active" | "inactive";
@@ -84,9 +85,8 @@ export async function fetchAdminAreas(params?: {
   const qs = query.toString();
   const url = `${API_BASE}/admin/areas${qs ? `?${qs}` : ""}`;
 
-  const res = await fetch(url, {
+  const res = await authorizedFetch(url, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -97,9 +97,8 @@ export async function fetchAdminAreas(params?: {
 }
 
 export async function fetchAdminAreaById(id: string): Promise<ServiceArea> {
-  const res = await fetch(`${API_BASE}/admin/areas/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/areas/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -113,10 +112,9 @@ export async function createAdminArea(input: {
   description: string;
   status: AreaStatus;
 }): Promise<ServiceArea> {
-  const res = await fetch(`${API_BASE}/admin/areas`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/areas`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -133,10 +131,9 @@ export async function updateAdminArea(
     status?: AreaStatus;
   }
 ): Promise<ServiceArea> {
-  const res = await fetch(`${API_BASE}/admin/areas/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/areas/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(input),
   });
 
@@ -148,10 +145,9 @@ export async function updateAdminAreaStatus(
   id: string,
   status: AreaStatus
 ): Promise<ServiceArea> {
-  const res = await fetch(`${API_BASE}/admin/areas/${id}/status`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/areas/${id}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ status }),
   });
 
@@ -162,9 +158,8 @@ export async function updateAdminAreaStatus(
 export async function deleteAdminArea(
   id: string
 ): Promise<{ deletedId: string }> {
-  const res = await fetch(`${API_BASE}/admin/areas/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/areas/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   return parseResponse<{ deletedId: string }>(res);

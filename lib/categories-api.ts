@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-config";
+import { authorizedFetch } from "./authenticated-fetch";
 import type { PaginationMeta } from "./pagination";
 
 export type CategoryStatus = "active" | "inactive";
@@ -27,9 +28,8 @@ export async function uploadCategoryImage(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("image", file);
 
-  const res = await fetch(`${API_BASE}/admin/uploads/image`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/uploads/image`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -103,9 +103,8 @@ export async function fetchAdminCategories(params?: {
   const qs = query.toString();
   const url = `${API_BASE}/admin/categories${qs ? `?${qs}` : ""}`;
 
-  const res = await fetch(url, {
+  const res = await authorizedFetch(url, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -118,9 +117,8 @@ export async function fetchAdminCategories(params?: {
 export async function fetchAdminCategoryById(
   id: string
 ): Promise<WasteCategory> {
-  const res = await fetch(`${API_BASE}/admin/categories/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/categories/${id}`, {
     method: "GET",
-    credentials: "include",
     cache: "no-store",
   });
 
@@ -129,9 +127,8 @@ export async function fetchAdminCategoryById(
 }
 
 export async function createAdminCategory(formData: FormData): Promise<WasteCategory> {
-  const res = await fetch(`${API_BASE}/admin/categories`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/categories`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -143,9 +140,8 @@ export async function updateAdminCategory(
   id: string,
   formData: FormData
 ): Promise<WasteCategory> {
-  const res = await fetch(`${API_BASE}/admin/categories/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/categories/${id}`, {
     method: "PATCH",
-    credentials: "include",
     body: formData,
   });
 
@@ -157,12 +153,11 @@ export async function updateAdminCategoryPrice(
   id: string,
   pricePerKg: number
 ): Promise<WasteCategory> {
-  const res = await fetch(`${API_BASE}/admin/categories/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/categories/${id}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
     },
-    credentials: "include",
     body: JSON.stringify({ pricePerKg }),
   });
 
@@ -179,9 +174,8 @@ export async function deactivateAdminCategory(id: string): Promise<WasteCategory
 export async function deleteAdminCategory(
   id: string
 ): Promise<{ deletedId: string }> {
-  const res = await fetch(`${API_BASE}/admin/categories/${id}`, {
+  const res = await authorizedFetch(`${API_BASE}/admin/categories/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   return parseResponse<{ deletedId: string }>(res);
