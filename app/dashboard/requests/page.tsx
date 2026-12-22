@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   ClipboardList,
   Eye,
-  Loader2,
   PlusCircle,
 } from "lucide-react";
 import { RequestPickupModal } from "@/app/components/pickup/RequestPickupModal";
+import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
+import { SearchFilterBar } from "@/app/components/ui/SearchFilterBar";
+import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
 import {
   Badge,
   Card,
@@ -19,7 +21,12 @@ import {
   CardTitle,
 } from "@/app/components/ui/card";
 import {
+  INITIAL_PAGINATION,
+  useDebouncedValue,
+} from "@/lib/pagination";
+import {
   fetchMyPickupRequests,
+  type AdminRequestsPagination,
   type PickupRequestRecord,
   type PickupRequestStatus,
 } from "@/lib/pickup-requests-api";
@@ -41,30 +48,63 @@ const STATUS_BADGE_MAP: Record<
   CANCELLED: "outline",
 };
 
+const CUSTOMER_STATUS_OPTIONS: Array<{
+  value: "all" | PickupRequestStatus;
+  label: string;
+}> = [
+  { value: "all", label: "All Statuses" },
+  { value: "REQUESTED", label: "REQUESTED" },
+  { value: "APPROVED", label: "APPROVED" },
+  { value: "SCHEDULED", label: "SCHEDULED" },
+  { value: "COLLECTED", label: "COLLECTED" },
+  { value: "AWAITING_PAYMENT", label: "AWAITING_PAYMENT" },
+  { value: "PAID", label: "PAID" },
+  { value: "COMPLETED", label: "COMPLETED" },
+  { value: "REJECTED", label: "REJECTED" },
+  { value: "CANCELLED", label: "CANCELLED" },
+];
+
 export default function CustomerRequestsPage() {
   const [requests, setRequests] = useState<PickupRequestRecord[]>([]);
+  const [pagination, setPagination] =
+    useState<AdminRequestsPagination>(INITIAL_PAGINATION);
+
+  const [searchInput, setSearchInput] = useState("");
+  const debouncedSearch = useDebouncedValue(searchInput.trim(), 350);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"createdAt" | "preferredDate" | "status">(
+    "createdAt"
+  );
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(1);
+
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPickupModalOpen, setIsPickupModalOpen] = useState(false);
 
-  const refreshRequests = useCallback(() => {
-    fetchMyPickupRequests()
-      .then((data) => {
-        setRequests(data);
-        setErrorMessage(null);
-      })
-      .catch(() => {
-        // Keep current list on background refresh failure
-      });
-  }, []);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const hasActiveFilters = Boolean(
+    searchInput.trim() ||
+      statusFilter !== "all" ||
+      sortBy !== "createdAt" ||
+      sortOrder !== "desc"
+  );
 
   useEffect(() => {
     let isCancelled = false;
 
-    fetchMyPickupRequests()
+    fetchMyPickupRequests({
+      search: debouncedSearch,
+      status: statusFilter,
+      page,
+      sortBy,
+      sortOrder,
+    })
       .then((data) => {
         if (!isCancelled) {
-          setRequests(data);
+          setRequests(data.requests);
+          setPagination(data.pagination);
           setErrorMessage(null);
         }
       })
@@ -86,7 +126,27 @@ export default function CustomerRequestsPage() {
     return () => {
       isCancelled = true;
     };
+  }, [debouncedSearch, statusFilter, page, sortBy, sortOrder, reloadTick]);
+
+  useEffect(() => {
+    const handleUpdated = () => {
+      setIsLoading(true);
+      setReloadTick((t) => t + 1);
+    };
+    window.addEventListener("ecoloop:requests-updated", handleUpdated);
+    return () => {
+      window.removeEventListener("ecoloop:requests-updated", handleUpdated);
+    };
   }, []);
+
+  const handleClearFilters = () => {
+    setIsLoading(true);
+    setSearchInput("");
+    setStatusFilter("all");
+    setSortBy("createdAt");
+    setSortOrder("desc");
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -123,94 +183,208 @@ export default function CustomerRequestsPage() {
         <CardHeader>
           <CardTitle>Submitted Requests</CardTitle>
           <CardDescription>
-            Click any request to view full category snapshots and pickup
-            details.
+            Search by request number, filter by status, or sort by request date.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-14 text-sm text-[#065F46]/80">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#047857]" />
-              <span>Loading your pickup requests...</span>
+        <CardContent className="space-y-4">
+          <SearchFilterBar
+            searchValue={searchInput}
+            onSearchChange={(val) => {
+              setIsLoading(true);
+              setSearchInput(val);
+              setPage(1);
+            }}
+            searchPlaceholder="Search by request number (e.g. ECO-2026...)"
+            totalResults={pagination.total}
+            resultLabel={
+              pagination.total === 1 ? "request found" : "requests found"
+            }
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={handleClearFilters}
+          >
+            <div>
+              <label
+                htmlFor="customer-status-filter"
+                className="mb-1 block text-[11px] font-semibold tracking-wider text-[#065F46]/75 uppercase"
+              >
+                Status
+              </label>
+              <select
+                id="customer-status-filter"
+                value={statusFilter}
+                onChange={(e) => {
+                  setIsLoading(true);
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-medium text-[#064E3B] focus:border-[#047857] focus:outline-none"
+              >
+                {CUSTOMER_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
+
+            <div>
+              <label
+                htmlFor="customer-sort-by"
+                className="mb-1 block text-[11px] font-semibold tracking-wider text-[#065F46]/75 uppercase"
+              >
+                Sort By
+              </label>
+              <select
+                id="customer-sort-by"
+                value={sortBy}
+                onChange={(e) => {
+                  setIsLoading(true);
+                  setSortBy(
+                    e.target.value as "createdAt" | "preferredDate" | "status"
+                  );
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-medium text-[#064E3B] focus:border-[#047857] focus:outline-none"
+              >
+                <option value="createdAt">Request Date</option>
+                <option value="preferredDate">Preferred Pickup Date</option>
+                <option value="status">Status</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="customer-sort-order"
+                className="mb-1 block text-[11px] font-semibold tracking-wider text-[#065F46]/75 uppercase"
+              >
+                Sort Order
+              </label>
+              <select
+                id="customer-sort-order"
+                value={sortOrder}
+                onChange={(e) => {
+                  setIsLoading(true);
+                  setSortOrder(e.target.value as "asc" | "desc");
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-medium text-[#064E3B] focus:border-[#047857] focus:outline-none"
+              >
+                <option value="desc">Newest / Descending</option>
+                <option value="asc">Oldest / Ascending</option>
+              </select>
+            </div>
+          </SearchFilterBar>
+
+          {isLoading ? (
+            <TableRowsSkeleton rows={5} />
           ) : requests.length === 0 ? (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <ClipboardList className="h-8 w-8 text-[#047857]" />
               <p className="mt-3 text-sm font-semibold text-[#064E3B]">
-                No collection requests yet
+                {hasActiveFilters
+                  ? "No collection requests match your filters"
+                  : "No collection requests yet"}
               </p>
               <p className="mt-1 text-xs text-[#065F46]/80">
-                Submit your first waste collection request to see it tracked
-                here.
+                {hasActiveFilters
+                  ? "Try clearing your search query or selecting a different status."
+                  : "Submit your first waste collection request to see it tracked here."}
               </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="mt-4 rounded-xl border border-[#064E3B]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5]"
+                >
+                  Clear Filters
+                </button>
+              )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#064E3B]/10 text-xs font-semibold text-[#065F46]/75 uppercase">
-                    <th className="py-3 pr-4">Request #</th>
-                    <th className="py-3 pr-4">Categories</th>
-                    <th className="py-3 pr-4">Area</th>
-                    <th className="py-3 pr-4">Preferred Date</th>
-                    <th className="py-3 pr-4">Collection Fee (USD)</th>
-                    <th className="py-3 pr-4">Status</th>
-                    <th className="py-3 text-right">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#064E3B]/10">
-                  {requests.map((req) => (
-                    <tr key={req.id} className="hover:bg-[#ECFDF5]/40">
-                      <td className="py-3.5 pr-4 font-mono text-xs font-bold text-[#064E3B]">
-                        {req.requestNumber}
-                      </td>
-                      <td className="py-3.5 pr-4 text-xs font-medium text-[#064E3B]">
-                        {req.items.map((i) => i.categoryName).join(", ")}
-                      </td>
-                      <td className="py-3.5 pr-4 text-xs text-[#065F46]/85">
-                        {req.areaSnapshot?.areaName} ({req.areaSnapshot?.city})
-                      </td>
-                      <td className="py-3.5 pr-4 text-xs text-[#065F46]/85">
-                        {req.preferredDate} • {req.timeSlot}
-                      </td>
-                      <td className="py-3.5 pr-4 text-xs font-semibold text-[#047857]">
-                        {req.finalFee !== undefined ? (
-                          <div>
-                            <p className="font-bold text-[#047857]">
-                              Final: ${req.finalFee.toFixed(2)}
-                            </p>
-                            <p className="text-[11px] font-normal text-[#065F46]/70">
-                              Est: ${req.totalEstimatedFee.toFixed(2)}
-                            </p>
-                          </div>
-                        ) : (
-                          <div>
-                            <p>Est: ${req.totalEstimatedFee.toFixed(2)}</p>
-                            <p className="text-[11px] font-normal text-[#065F46]/70">
-                              Final pending
-                            </p>
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3.5 pr-4">
-                        <Badge variant={STATUS_BADGE_MAP[req.status] ?? "amber"}>
-                          {req.status}
-                        </Badge>
-                      </td>
-                      <td className="py-3.5 text-right">
-                        <Link
-                          href={`/dashboard/requests/${req.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#064E3B]/15 px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5]"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>View</span>
-                        </Link>
-                      </td>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#064E3B]/10 text-xs font-semibold text-[#065F46]/75 uppercase">
+                      <th className="py-3 pr-4">Request #</th>
+                      <th className="py-3 pr-4">Request Date</th>
+                      <th className="py-3 pr-4">Categories</th>
+                      <th className="py-3 pr-4">Area</th>
+                      <th className="py-3 pr-4">Preferred Date</th>
+                      <th className="py-3 pr-4">Collection Fee (USD)</th>
+                      <th className="py-3 pr-4">Status</th>
+                      <th className="py-3 text-right">Details</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#064E3B]/10">
+                    {requests.map((req) => (
+                      <tr key={req.id} className="hover:bg-[#ECFDF5]/40">
+                        <td className="py-3.5 pr-4 font-mono text-xs font-bold text-[#064E3B]">
+                          {req.requestNumber}
+                        </td>
+                        <td className="py-3.5 pr-4 text-xs text-[#065F46]/85">
+                          {new Date(req.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="py-3.5 pr-4 text-xs font-medium text-[#064E3B]">
+                          {req.items.map((i) => i.categoryName).join(", ")}
+                        </td>
+                        <td className="py-3.5 pr-4 text-xs text-[#065F46]/85">
+                          {req.areaSnapshot?.areaName} ({req.areaSnapshot?.city})
+                        </td>
+                        <td className="py-3.5 pr-4 text-xs text-[#065F46]/85">
+                          {req.preferredDate} • {req.timeSlot}
+                        </td>
+                        <td className="py-3.5 pr-4 text-xs font-semibold text-[#047857]">
+                          {req.finalFee !== undefined ? (
+                            <div>
+                              <p className="font-bold text-[#047857]">
+                                Final: ${req.finalFee.toFixed(2)}
+                              </p>
+                              <p className="text-[11px] font-normal text-[#065F46]/70">
+                                Est: ${req.totalEstimatedFee.toFixed(2)}
+                              </p>
+                            </div>
+                          ) : (
+                            <div>
+                              <p>Est: ${req.totalEstimatedFee.toFixed(2)}</p>
+                              <p className="text-[11px] font-normal text-[#065F46]/70">
+                                Final pending
+                              </p>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 pr-4">
+                          <Badge
+                            variant={STATUS_BADGE_MAP[req.status] ?? "amber"}
+                          >
+                            {req.status}
+                          </Badge>
+                        </td>
+                        <td className="py-3.5 text-right">
+                          <Link
+                            href={`/dashboard/requests/${req.id}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#064E3B]/15 px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5]"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>View</span>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <NumberedPagination
+                pagination={pagination}
+                onPageChange={(nextPage) => {
+                  setIsLoading(true);
+                  setPage(nextPage);
+                }}
+                isLoading={isLoading}
+                itemLabel="collection requests"
+              />
+            </>
           )}
         </CardContent>
       </Card>
@@ -218,7 +392,11 @@ export default function CustomerRequestsPage() {
       <RequestPickupModal
         isOpen={isPickupModalOpen}
         onClose={() => setIsPickupModalOpen(false)}
-        onSuccess={refreshRequests}
+        onSuccess={() => {
+          setIsLoading(true);
+          setPage(1);
+          setReloadTick((t) => t + 1);
+        }}
       />
     </div>
   );

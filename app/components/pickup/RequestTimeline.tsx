@@ -23,9 +23,12 @@ function buildTimelineSteps(request: PickupRequestRecord): TimelineStep[] {
   const { status, paymentStatus } = request;
 
   if (status === "REJECTED" || status === "CANCELLED") {
-    const endDate = request.rejectedBy?.at
-      ? formatShortDate(request.rejectedBy.at)
-      : formatShortDate(request.updatedAt);
+    const endDate =
+      status === "REJECTED" && request.rejectedBy?.at
+        ? formatShortDate(request.rejectedBy.at)
+        : status === "CANCELLED" && request.cancelledAt
+          ? formatShortDate(request.cancelledAt)
+          : formatShortDate(request.updatedAt);
 
     return [
       {

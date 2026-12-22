@@ -1,16 +1,41 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { MotionConfig, motion, useReducedMotion, type Variants } from "framer-motion";
 
-interface NeighborAvatar {
-  initials: string;
-  bgColor: string;
-}
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-const neighborAvatars: NeighborAvatar[] = [
-  { initials: "SR", bgColor: "bg-[#F2D7B6]" },
-  { initials: "DK", bgColor: "bg-[#C7DEC4]" },
-  { initials: "TN", bgColor: "bg-[#D9C7AD]" },
-];
+const heroContainerVariants: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const heroItemVariants: Variants = {
+  hidden: { opacity: 0, y: 26 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.65, ease: EASE_OUT },
+  },
+};
+
+const ctaVariants: Variants = {
+  rest: { y: 0, scale: 1 },
+  hover: { y: -3, scale: 1.03 },
+  tap: { y: 0, scale: 0.97 },
+};
+
+const ctaArrowVariants: Variants = {
+  rest: { x: 0 },
+  hover: { x: 5 },
+  tap: { x: 2 },
+};
 
 function ArrowRightIcon({ className }: { className?: string }) {
   return (
@@ -74,118 +99,208 @@ function RecycleIcon({ className }: { className?: string }) {
 }
 
 export function Banner() {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
-    <section
-      aria-label="EcoLoop hero banner"
-      style={{ backgroundImage: "url('/hero-banner-bg.jpg')" }}
-      className="relative flex min-h-[600px] w-full items-center overflow-hidden bg-[#14532D] bg-cover bg-[72%_center] bg-no-repeat sm:min-h-[680px] md:bg-[65%_center] lg:min-h-[750px] lg:bg-center"
-    >
-      {/* Dark forest-green horizontal gradient overlay */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(15,41,26,0.95)_0%,rgba(20,54,34,0.86)_44%,rgba(20,54,34,0.45)_74%,rgba(20,54,34,0.20)_100%)]"
-      />
+    <MotionConfig reducedMotion="user">
+      <section
+        aria-label="EcoLoop hero banner"
+        className="relative flex min-h-[600px] w-full items-center overflow-hidden bg-[#14532D] sm:min-h-[680px] lg:min-h-[750px]"
+      >
+        {/* Background image with smooth Ken Burns entrance */}
+        <motion.div
+          aria-hidden="true"
+          style={{ backgroundImage: "url('/hero-banner-bg.jpg')" }}
+          initial={shouldReduceMotion ? false : { scale: 1.08, opacity: 0.85 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 1.6, ease: EASE_OUT }}
+          className="absolute inset-0 bg-cover bg-[72%_center] bg-no-repeat md:bg-[65%_center] lg:bg-center"
+        />
 
-      {/* Subtle top/bottom vignette */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#0F291A]/65 via-transparent to-[#0F291A]/30"
-      />
+        {/* Ambient breathing lime/emerald accent glow */}
+        {!shouldReduceMotion && (
+          <motion.div
+            aria-hidden="true"
+            animate={{
+              scale: [1, 1.12, 1],
+              opacity: [0.16, 0.28, 0.16],
+              x: [0, 18, 0],
+              y: [0, -12, 0],
+            }}
+            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute -top-20 -left-20 h-96 w-96 rounded-full bg-[#B8E368]/25 blur-3xl"
+          />
+        )}
 
-      {/* Left Content */}
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="max-w-xl">
-          <div
-            style={{ animationDelay: "0ms" }}
-            className="animate-hero-fade-up inline-flex items-center gap-2.5 rounded-md border border-white/20 bg-white/5 px-3.5 py-1.5 backdrop-blur-xs"
+        {/* Dark forest-green horizontal gradient overlay */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(90deg,rgba(15,41,26,0.95)_0%,rgba(20,54,34,0.86)_44%,rgba(20,54,34,0.45)_74%,rgba(20,54,34,0.20)_100%)]"
+        />
+
+        {/* Subtle top/bottom vignette */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0F291A]/65 via-transparent to-[#0F291A]/30"
+        />
+
+        {/* Left Content */}
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <motion.div
+            variants={heroContainerVariants}
+            initial="hidden"
+            animate="visible"
+            className="max-w-xl"
           >
-            <span className="h-2 w-2 rounded-full bg-[#B8E368] shadow-[0_0_8px_rgba(184,227,104,0.85)]" />
-            <span className="text-[11px] font-medium tracking-[0.14em] text-white/90 uppercase">
-              Cleaner Cities. Greener Habits.
-            </span>
-          </div>
-
-          <h1
-            style={{ animationDelay: "90ms" }}
-            className="animate-hero-fade-up mt-6 font-serif text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-[4.5rem] lg:leading-[1.06]"
-          >
-            Smart pickups.
-            <br />
-            Cleaner <span className="text-[#B8E368] italic">tomorrow.</span>
-          </h1>
-
-          <p
-            style={{ animationDelay: "170ms" }}
-            className="animate-hero-fade-up mt-5 max-w-md text-base leading-relaxed text-white/80 sm:text-[17px]"
-          >
-            EcoLoop connects households with reliable doorstep collection,
-            guided waste sorting, and verified recycling across your city.
-          </p>
-
-          <div
-            style={{ animationDelay: "250ms" }}
-            className="animate-hero-fade-up mt-8 flex flex-wrap items-center gap-5"
-          >
-            <Link
-              href="/sign-in"
-              className="inline-flex items-center gap-2.5 rounded-xl bg-[#B8E368] px-6 py-3.5 text-sm font-semibold text-[#14532D] shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c6eb7e] active:translate-y-0"
+            <motion.div
+              variants={heroItemVariants}
+              className="inline-flex items-center gap-2.5 rounded-md border border-white/20 bg-white/5 px-3.5 py-1.5 backdrop-blur-xs"
             >
-              <span>Request a Pickup</span>
-              <ArrowRightIcon className="h-4 w-4" />
-            </Link>
-
-            <Link
-              href="/services"
-              className="group inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-[#B8E368]"
-            >
-              <span>Explore Services</span>
-              <ArrowDownRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-            </Link>
-          </div>
-
-          {/* <div
-            style={{ animationDelay: "330ms" }}
-            className="animate-hero-fade-up mt-10 flex items-center gap-3.5"
-          >
-            <div className="flex items-center -space-x-2">
-              {neighborAvatars.map((avatar) => (
-                <span
-                  key={avatar.initials}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-[#14532D] ring-2 ring-[#143922] ${avatar.bgColor}`}
-                >
-                  {avatar.initials}
-                </span>
-              ))}
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-xs font-bold text-[#14532D] ring-2 ring-[#143922]">
-                +
+              <motion.span
+                animate={
+                  shouldReduceMotion
+                    ? undefined
+                    : { scale: [1, 1.4, 1], opacity: [0.75, 1, 0.75] }
+                }
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="h-2 w-2 rounded-full bg-[#B8E368] shadow-[0_0_8px_rgba(184,227,104,0.85)]"
+              />
+              <span className="text-[11px] font-medium tracking-[0.14em] text-white/90 uppercase">
+                Cleaner Cities. Greener Habits.
               </span>
-            </div>
+            </motion.div>
 
-            <p className="text-sm text-white/75">
-              <strong className="font-semibold text-white">2,400+</strong>{" "}
-              households recycling with EcoLoop
-            </p>
-          </div> */}
+            <motion.h1
+              variants={heroItemVariants}
+              className="mt-6 font-serif text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-[4.5rem] lg:leading-[1.06]"
+            >
+              Smart pickups.
+              <br />
+              Cleaner{" "}
+              <span className="relative inline-block text-[#B8E368] italic">
+                tomorrow.
+                <motion.span
+                  aria-hidden="true"
+                  initial={shouldReduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.7, delay: 0.45, ease: EASE_OUT }}
+                  style={{ originX: 0 }}
+                  className="absolute right-0 -bottom-1 left-0 h-[3px] rounded-full bg-[#B8E368]/75"
+                />
+              </span>
+            </motion.h1>
+
+            <motion.p
+              variants={heroItemVariants}
+              className="mt-5 max-w-md text-base leading-relaxed text-white/80 sm:text-[17px]"
+            >
+              EcoLoop connects households with reliable doorstep collection,
+              guided waste sorting, and verified recycling across your city.
+            </motion.p>
+
+            <motion.div
+              variants={heroItemVariants}
+              className="mt-8 flex flex-wrap items-center gap-5"
+            >
+              <motion.div
+                initial="rest"
+                animate="rest"
+                whileHover="hover"
+                whileTap="tap"
+                variants={ctaVariants}
+                transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                className="inline-flex"
+              >
+                <Link
+                  href="/sign-in"
+                  className="inline-flex items-center gap-2.5 rounded-xl bg-[#B8E368] px-6 py-3.5 text-sm font-semibold text-[#14532D] shadow-lg shadow-black/20 transition-colors duration-200 hover:bg-[#c6eb7e]"
+                >
+                  <span>Request a Pickup</span>
+                  <motion.span
+                    variants={ctaArrowVariants}
+                    transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                    className="inline-flex"
+                  >
+                    <ArrowRightIcon className="h-4 w-4" />
+                  </motion.span>
+                </Link>
+              </motion.div>
+
+              <motion.div
+                whileHover={shouldReduceMotion ? undefined : { x: 3 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 350, damping: 24 }}
+                className="inline-flex"
+              >
+                <Link
+                  href="/services"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-[#B8E368]"
+                >
+                  <span>Explore Services</span>
+                  <ArrowDownRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5 motion-reduce:transform-none" />
+                </Link>
+              </motion.div>
+            </motion.div>
+
+            {/* <div
+              style={{ animationDelay: "330ms" }}
+              className="animate-hero-fade-up mt-10 flex items-center gap-3.5"
+            >
+              <div className="flex items-center -space-x-2">
+                {neighborAvatars.map((avatar) => (
+                  <span
+                    key={avatar.initials}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-[#14532D] ring-2 ring-[#143922] ${avatar.bgColor}`}
+                  >
+                    {avatar.initials}
+                  </span>
+                ))}
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-xs font-bold text-[#14532D] ring-2 ring-[#143922]">
+                  +
+                </span>
+              </div>
+
+              <p className="text-sm text-white/75">
+                <strong className="font-semibold text-white">2,400+</strong>{" "}
+                households recycling with EcoLoop
+              </p>
+            </div> */}
+          </motion.div>
         </div>
-      </div>
 
-      {/* Bottom-Right Accent */}
-      <div className="pointer-events-none absolute right-6 bottom-6 z-10 hidden flex-col items-end gap-3 sm:flex lg:right-10 lg:bottom-8">
-        <div className="flex items-center gap-2.5 rounded-md border border-white/15 bg-[#143922]/75 px-3.5 py-2 backdrop-blur-sm">
-          <RecycleIcon className="h-5 w-5 text-[#B8E368]" />
-          <span className="text-[10px] leading-tight font-semibold tracking-[0.12em] text-white/90 uppercase">
-            EcoLoop
+        {/* Bottom-Right Accent */}
+        <motion.div
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, x: 24, y: 10 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.45, ease: EASE_OUT }}
+          className="pointer-events-none absolute right-6 bottom-6 z-10 hidden flex-col items-end gap-3 sm:flex lg:right-10 lg:bottom-8"
+        >
+          <motion.div
+            animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            className="flex items-center gap-2.5 rounded-md border border-white/15 bg-[#143922]/75 px-3.5 py-2 backdrop-blur-sm"
+          >
+            <motion.span
+              animate={shouldReduceMotion ? undefined : { rotate: 360 }}
+              transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+              className="inline-flex"
+            >
+              <RecycleIcon className="h-5 w-5 text-[#B8E368]" />
+            </motion.span>
+            <span className="text-[10px] leading-tight font-semibold tracking-[0.12em] text-white/90 uppercase">
+              EcoLoop
+              <br />
+              Verified Recycling
+            </span>
+          </motion.div>
+          <p className="text-right text-[10px] leading-snug tracking-[0.14em] text-white/70 uppercase">
+            Doorstep Pickup
             <br />
-            Verified Recycling
-          </span>
-        </div>
-        <p className="text-right text-[10px] leading-snug tracking-[0.14em] text-white/70 uppercase">
-          Doorstep Pickup
-          <br />
-          Sustainable Sorting
-        </p>
-      </div>
-    </section>
+            Sustainable Sorting
+          </p>
+        </motion.div>
+      </section>
+    </MotionConfig>
   );
 }
 

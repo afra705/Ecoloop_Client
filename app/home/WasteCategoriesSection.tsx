@@ -4,6 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+import {
   AlertCircle,
   ArrowRight,
   Leaf,
@@ -22,9 +28,11 @@ import {
 import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 
 const MAX_HOMEPAGE_CATEGORIES = 6;
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export default function WasteCategoriesSection() {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const { data: session } = authClient.useSession();
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -109,35 +117,51 @@ export default function WasteCategoriesSection() {
   };
 
   return (
-    <section
-      aria-label="Waste categories"
-      className="bg-[#ECFDF5] py-16 text-[#064E3B] sm:py-20"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Heading */}
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-2xl">
-            <Badge>
-              <Leaf className="h-3.5 w-3.5" />
-              <span>Waste Categories</span>
-            </Badge>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#064E3B] sm:text-3xl">
-              What We Collect &amp; Recycle
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#065F46]/85 sm:text-base">
-              Explore our active waste categories for responsible doorstep
-              pickup and verified recycling.
-            </p>
-          </div>
+    <MotionConfig reducedMotion="user">
+      <section
+        aria-label="Waste categories"
+        className="bg-[#ECFDF5] py-16 text-[#064E3B] sm:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Section Heading */}
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, ease: EASE_OUT }}
+              className="max-w-2xl"
+            >
+              <Badge>
+                <Leaf className="h-3.5 w-3.5" />
+                <span>Waste Categories</span>
+              </Badge>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#064E3B] sm:text-3xl">
+                What We Collect &amp; Recycle
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#065F46]/85 sm:text-base">
+                Explore our active waste categories for responsible doorstep
+                pickup and verified recycling.
+              </p>
+            </motion.div>
 
-          <Link
-            href="/waste-categories"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]"
-          >
-            <span>View All Categories</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+            <motion.div
+              initial={{ opacity: 0, x: 16 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.5, delay: 0.1, ease: EASE_OUT }}
+              whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.02 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+            >
+              <Link
+                href="/waste-categories"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]"
+              >
+                <span>View All Categories</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </motion.div>
+          </div>
 
         {/* States & Cards Grid */}
         <div className="mt-10">
@@ -176,82 +200,105 @@ export default function WasteCategoriesSection() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((category) => {
+              {categories.map((category, index) => {
                 const imgSrc = resolveCategoryImageUrl(category.imageUrl);
 
                 return (
-                  <Card
+                  <motion.div
                     key={category.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#064E3B]/12 bg-white shadow-sm shadow-[#064E3B]/5 transition-all duration-300 hover:-translate-y-1 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10"
+                    initial={{ opacity: 0, y: 26, scale: 0.97 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.12 }}
+                    transition={{
+                      duration: 0.5,
+                      delay: (index % 3) * 0.08,
+                      ease: EASE_OUT,
+                    }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -6 }}
+                    className="flex h-full"
                   >
-                    {/* Card Media */}
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECFDF5]">
-                      {imgSrc ? (
-                        <img
-                          src={imgSrc}
-                          alt={category.name}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] text-[#047857]/70">
-                          <Tags className="h-12 w-12" />
-                        </div>
-                      )}
-
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#064E3B]/35 via-transparent to-transparent" />
-
-                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] shadow-xs ring-1 ring-[#064E3B]/10 backdrop-blur-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                        <span>Active</span>
-                      </div>
-                    </div>
-
-                    {/* Structured Card Body */}
-                    <CardContent className="flex flex-1 flex-col p-5 pt-5 sm:p-6 sm:pt-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-lg leading-snug font-bold tracking-tight text-[#064E3B]">
-                          {category.name}
-                        </h3>
-
-                        {category.pricePerKg > 0 && (
-                          <div className="shrink-0 rounded-xl border border-[#047857]/20 bg-[#ECFDF5] px-2.5 py-1 text-right">
-                            <span className="text-sm font-extrabold tabular-nums text-[#064E3B]">
-                              ${Number(category.pricePerKg).toFixed(2)}
-                            </span>
-                            <span className="text-[11px] font-medium text-[#065F46]/80">
-                              {" "}
-                              / kg
-                            </span>
+                    <Card className="group flex w-full flex-col overflow-hidden rounded-2xl border border-[#064E3B]/12 bg-white shadow-sm shadow-[#064E3B]/5 transition-colors duration-300 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10">
+                      {/* Card Media */}
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECFDF5]">
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={category.name}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] text-[#047857]/70">
+                            <Tags className="h-12 w-12" />
                           </div>
                         )}
-                      </div>
 
-                      <p className="mt-2.5 min-h-[3.75rem] line-clamp-3 text-sm leading-relaxed text-[#065F46]/85">
-                        {category.description}
-                      </p>
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#064E3B]/35 via-transparent to-transparent" />
 
-                      {/* Pinned Action Footer */}
-                      <div className="mt-auto pt-5">
-                        <div className="grid grid-cols-2 gap-2.5 border-t border-[#064E3B]/10 pt-4">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedCategory(category)}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#064E3B] transition-colors hover:border-[#047857]/30 hover:bg-[#ECFDF5]"
-                          >
-                            <span>Learn More</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRequestPickup(category.id)}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#065F46]"
-                          >
-                            <span>Request Pickup</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
+                        <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] shadow-xs ring-1 ring-[#064E3B]/10 backdrop-blur-xs">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                          <span>Active</span>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
+
+                      {/* Structured Card Body */}
+                      <CardContent className="flex flex-1 flex-col p-5 pt-5 sm:p-6 sm:pt-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="text-lg leading-snug font-bold tracking-tight text-[#064E3B]">
+                            {category.name}
+                          </h3>
+
+                          {category.pricePerKg > 0 && (
+                            <div className="shrink-0 rounded-xl border border-[#047857]/20 bg-[#ECFDF5] px-2.5 py-1 text-right">
+                              <span className="text-sm font-extrabold tabular-nums text-[#064E3B]">
+                                ${Number(category.pricePerKg).toFixed(2)}
+                              </span>
+                              <span className="text-[11px] font-medium text-[#065F46]/80">
+                                {" "}
+                                / kg
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="mt-2.5 min-h-[3.75rem] line-clamp-3 text-sm leading-relaxed text-[#065F46]/85">
+                          {category.description}
+                        </p>
+
+                        {/* Pinned Action Footer */}
+                        <div className="mt-auto pt-5">
+                          <div className="grid grid-cols-2 gap-2.5 border-t border-[#064E3B]/10 pt-4">
+                            <motion.button
+                              type="button"
+                              whileHover={
+                                shouldReduceMotion ? undefined : { scale: 1.02 }
+                              }
+                              whileTap={
+                                shouldReduceMotion ? undefined : { scale: 0.97 }
+                              }
+                              onClick={() => setSelectedCategory(category)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#064E3B] transition-colors hover:border-[#047857]/30 hover:bg-[#ECFDF5]"
+                            >
+                              <span>Learn More</span>
+                            </motion.button>
+                            <motion.button
+                              type="button"
+                              whileHover={
+                                shouldReduceMotion ? undefined : { scale: 1.02 }
+                              }
+                              whileTap={
+                                shouldReduceMotion ? undefined : { scale: 0.97 }
+                              }
+                              onClick={() => handleRequestPickup(category.id)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#065F46]"
+                            >
+                              <span>Request Pickup</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </motion.button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
                 );
               })}
             </div>
@@ -260,9 +307,22 @@ export default function WasteCategoriesSection() {
       </div>
 
       {/* Category Details Modal */}
-      {selectedCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/45 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#064E3B]/15 bg-white shadow-2xl">
+      <AnimatePresence>
+        {selectedCategory && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/45 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ type: "spring", stiffness: 340, damping: 26 }}
+              className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#064E3B]/15 bg-white shadow-2xl"
+            >
             <div className="flex items-center justify-between border-b border-[#064E3B]/10 px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <Badge>Active Category</Badge>
@@ -371,9 +431,10 @@ export default function WasteCategoriesSection() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 3-Step Request Pickup Modal */}
       <RequestPickupModal
@@ -381,6 +442,7 @@ export default function WasteCategoriesSection() {
         initialCategoryId={pickupModalCategoryId}
         onClose={() => setIsPickupModalOpen(false)}
       />
-    </section>
+      </section>
+    </MotionConfig>
   );
 }

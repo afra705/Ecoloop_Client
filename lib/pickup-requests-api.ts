@@ -161,6 +161,8 @@ export interface PickupRequestRecord {
   approvedBy?: AdminActionSnapshot;
   rejectedBy?: AdminActionSnapshot;
   rejectionReason?: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
   confirmedDate?: string;
   confirmedTimeSlot?: string;
   scheduledAt?: string;
@@ -253,14 +255,45 @@ export async function createPickupRequest(
   return data.request;
 }
 
-export async function fetchMyPickupRequests(): Promise<PickupRequestRecord[]> {
-  const res = await authorizedFetch(`${API_BASE}/pickup-requests/my`, {
-    method: "GET",
-    cache: "no-store",
-  });
+export async function fetchMyPickupRequests(params?: {
+  search?: string;
+  status?: string;
+  page?: number;
+  sortBy?: "createdAt" | "preferredDate" | "status";
+  sortOrder?: "asc" | "desc";
+}): Promise<{
+  requests: PickupRequestRecord[];
+  pagination: AdminRequestsPagination;
+}> {
+  const query = new URLSearchParams();
+  if (params?.search?.trim()) {
+    query.set("search", params.search.trim());
+  }
+  if (params?.status && params.status !== "all") {
+    query.set("status", params.status);
+  }
+  query.set("page", String(params?.page ?? 1));
+  query.set("limit", "10");
+  if (params?.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+  if (params?.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
+  }
 
-  const data = await parseResponse<{ requests: PickupRequestRecord[] }>(res);
-  return data.requests;
+  const qs = query.toString();
+  const res = await authorizedFetch(
+    `${API_BASE}/pickup-requests/my${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+
+  return parseResponse<{
+    requests: PickupRequestRecord[];
+    pagination: AdminRequestsPagination;
+  }>(res);
 }
 
 export async function fetchMyPickupRequestById(
@@ -269,6 +302,21 @@ export async function fetchMyPickupRequestById(
   const res = await authorizedFetch(`${API_BASE}/pickup-requests/${id}`, {
     method: "GET",
     cache: "no-store",
+  });
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+export async function cancelMyPickupRequest(
+  id: string,
+  reason?: string
+): Promise<PickupRequestRecord> {
+  const trimmedReason = reason?.trim();
+  const res = await authorizedFetch(`${API_BASE}/pickup-requests/${id}/cancel`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(trimmedReason ? { reason: trimmedReason } : {}),
   });
 
   const data = await parseResponse<{ request: PickupRequestRecord }>(res);

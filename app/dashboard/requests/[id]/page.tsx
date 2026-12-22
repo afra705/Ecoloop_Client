@@ -16,11 +16,14 @@ import {
   Receipt,
   Recycle,
   Tags,
+  X,
+  XCircle,
 } from "lucide-react";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { RequestTimeline } from "@/app/components/pickup/RequestTimeline";
 import { createStripeCheckoutSession } from "@/lib/payments-api";
 import {
+  cancelMyPickupRequest,
   fetchMyPickupRequestById,
   type PickupRequestRecord,
   type PickupRequestStatus,
@@ -51,6 +54,10 @@ function CustomerRequestDetailsContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isInitiatingPayment, setIsInitiatingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!requestId) return;
@@ -106,6 +113,39 @@ function CustomerRequestDetailsContent() {
     request.status === "AWAITING_PAYMENT" &&
     request.paymentStatus !== "PAID";
 
+  const canCancelRequest =
+    request !== null &&
+    ["REQUESTED", "APPROVED", "SCHEDULED"].includes(request.status);
+
+  const handleConfirmCancel = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!request || isCancelling) return;
+
+    const trimmed = cancelReason.trim();
+    if (trimmed.length > 0 && trimmed.length < 3) {
+      setCancelError("Reason must be at least 3 characters if provided.");
+      return;
+    }
+
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      const updated = await cancelMyPickupRequest(request.id, trimmed || undefined);
+      setRequest(updated);
+      setIsCancelModalOpen(false);
+      setCancelReason("");
+      window.dispatchEvent(new Event("ecoloop:requests-updated"));
+    } catch (error) {
+      setCancelError(
+        error instanceof Error
+          ? error.message
+          : "Unable to cancel this pickup request. Please try again."
+      );
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -145,7 +185,7 @@ function CustomerRequestDetailsContent() {
                   Submitted on {new Date(request.createdAt).toLocaleString()}
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={STATUS_BADGE_MAP[request.status] ?? "amber"}>
                   {request.status}
                 </Badge>
@@ -156,11 +196,43 @@ function CustomerRequestDetailsContent() {
                 >
                   {request.paymentStatus}
                 </Badge>
+                {canCancelRequest && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelError(null);
+                      setIsCancelModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                    <span>Cancel Request</span>
+                  </button>
+                )}
               </div>
             </CardHeader>
 
             <CardContent className="space-y-6">
               <RequestTimeline request={request} />
+
+              {request.status === "CANCELLED" && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-red-200/80 bg-red-50/70 px-4 py-3 text-xs text-red-800">
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <div>
+                    <p className="font-semibold">
+                      Collection Request Cancelled
+                      {request.cancelledAt
+                        ? ` on ${new Date(request.cancelledAt).toLocaleString()}`
+                        : ""}
+                    </p>
+                    {request.cancellationReason && (
+                      <p className="mt-0.5 text-red-700/90">
+                        Reason: {request.cancellationReason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Pickup Details */}
               <dl className="grid grid-cols-1 gap-4 rounded-2xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs sm:grid-cols-3">
@@ -571,6 +643,99 @@ function CustomerRequestDetailsContent() {
               </div>
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {/* Customer Cancellation Confirmation Modal */}
+      {isCancelModalOpen && request && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#064E3B]/15 bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-[#064E3B]">
+                  Cancel Pickup Request
+                </h3>
+                <p className="mt-1 text-xs text-[#065F46]/80">
+                  Request{" "}
+                  <span className="font-mono font-bold text-[#064E3B]">
+                    #{request.requestNumber}
+                  </span>{" "}
+                  (currently{" "}
+                  <span className="font-semibold">{request.status}</span>)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCancelModalOpen(false)}
+                disabled={isCancelling}
+                aria-label="Close modal"
+                className="rounded-lg p-1 text-[#065F46]/70 hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmCancel} className="mt-4 space-y-4">
+              <p className="text-xs leading-relaxed text-[#065F46]/90">
+                Are you sure you want to cancel this collection request? Once
+                cancelled, it cannot be reopened or assigned for pickup.
+              </p>
+
+              <div>
+                <label
+                  htmlFor="cancel-reason-input"
+                  className="block text-xs font-semibold text-[#064E3B]"
+                >
+                  Cancellation Reason (Optional)
+                </label>
+                <textarea
+                  id="cancel-reason-input"
+                  rows={3}
+                  maxLength={500}
+                  value={cancelReason}
+                  onChange={(e) => {
+                    setCancelReason(e.target.value);
+                    if (cancelError) setCancelError(null);
+                  }}
+                  placeholder="E.g., Schedule changed, will request pickup later."
+                  disabled={isCancelling}
+                  className="mt-1.5 w-full rounded-xl border border-[#064E3B]/20 bg-white px-3.5 py-2.5 text-sm text-[#064E3B] placeholder:text-[#065F46]/45 focus:border-[#047857] focus:outline-none"
+                />
+              </div>
+
+              {cancelError && (
+                <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-600" />
+                  <span>{cancelError}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsCancelModalOpen(false)}
+                  disabled={isCancelling}
+                  className="rounded-xl border border-[#064E3B]/15 px-4 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-60"
+                >
+                  Keep Request
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCancelling}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {isCancelling ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isCancelling ? "Cancelling..." : "Confirm Cancel"}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

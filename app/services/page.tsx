@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -12,7 +13,6 @@ import {
   AlertCircle,
   Truck,
   Sprout,
-  Search,
 } from "lucide-react";
 
 import Navbar from "@/app/home/Navbar";
@@ -28,7 +28,30 @@ import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 
 export default function ServicesPage() {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const { data: session } = authClient.useSession();
+
+  const heroContainer = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: shouldReduceMotion ? 0 : 0.09,
+      },
+    },
+  };
+
+  const fadeUpItem = {
+    hidden: shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: shouldReduceMotion ? 0 : 0.5,
+        ease: [0.22, 1, 0.36, 1] as const,
+      },
+    },
+  };
 
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -96,58 +119,100 @@ export default function ServicesPage() {
           <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-[#B8E368]/20 blur-3xl" />
 
           <div className="relative mx-auto grid max-w-7xl items-center gap-12 md:grid-cols-2">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#047857]/20 bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#047857] shadow-sm">
+            <motion.div
+              variants={heroContainer}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.span
+                variants={fadeUpItem}
+                className="inline-flex items-center gap-2 rounded-full border border-[#047857]/20 bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#047857] shadow-sm"
+              >
                 <Leaf size={15} />
                 Our Services
-              </span>
+              </motion.span>
 
-              <h1 className="mt-6 text-4xl leading-tight font-extrabold tracking-tight text-[#064E3B] sm:text-5xl lg:text-6xl">
+              <motion.h1
+                variants={fadeUpItem}
+                className="mt-6 text-4xl leading-tight font-extrabold tracking-tight text-[#064E3B] sm:text-5xl lg:text-6xl"
+              >
                 Smart Waste Collection for a{" "}
                 <span className="text-[#047857]">Greener Future.</span>
-              </h1>
+              </motion.h1>
 
-              <p className="mt-6 max-w-xl text-sm leading-8 text-[#065F46]/85 sm:text-base">
+              <motion.p
+                variants={fadeUpItem}
+                className="mt-6 max-w-xl text-sm leading-8 text-[#065F46]/85 sm:text-base"
+              >
                 Discover our waste collection services. Choose from
                 available waste categories and request a convenient
                 pickup through EcoLoop.
-              </p>
+              </motion.p>
 
-              <button
-                onClick={() => handleRequestPickup()}
-                className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#064E3B]/15 transition-all duration-300 hover:-translate-y-1 hover:bg-[#065F46]"
-              >
-                Request Waste Pickup
-                <ArrowRight size={17} />
-              </button>
-            </div>
+              <motion.div variants={fadeUpItem} className="mt-8 inline-block">
+                <motion.button
+                  whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.02 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                  onClick={() => handleRequestPickup()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#064E3B]/15 transition-colors duration-200 hover:bg-[#065F46]"
+                >
+                  Request Waste Pickup
+                  <ArrowRight size={17} />
+                </motion.button>
+              </motion.div>
+            </motion.div>
 
             {/* Hero Illustration */}
-            <div className="relative mx-auto flex w-full max-w-md items-center justify-center">
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="relative mx-auto flex w-full max-w-md items-center justify-center"
+            >
               <div className="absolute h-72 w-72 rounded-full bg-[#D1FAE5] sm:h-80 sm:w-80" />
 
               <div className="relative flex h-64 w-64 items-center justify-center rounded-full border-[12px] border-white bg-gradient-to-br from-[#047857] to-[#064E3B] shadow-2xl sm:h-72 sm:w-72">
-                <Truck
-                  size={115}
-                  strokeWidth={1.4}
-                  className="text-[#B8E368]"
-                />
+                <motion.div
+                  animate={shouldReduceMotion ? undefined : { y: [0, -5, 0] }}
+                  transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <Truck
+                    size={115}
+                    strokeWidth={1.4}
+                    className="text-[#B8E368]"
+                  />
+                </motion.div>
               </div>
 
-              <div className="absolute top-5 right-2 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#064E3B]/10 bg-white text-[#047857] shadow-lg">
+              <motion.div
+                animate={shouldReduceMotion ? undefined : { y: [0, -8, 0] }}
+                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute top-5 right-2 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#064E3B]/10 bg-white text-[#047857] shadow-lg"
+              >
                 <Recycle size={32} />
-              </div>
+              </motion.div>
 
-              <div className="absolute bottom-5 left-0 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#064E3B]/10 bg-white text-[#047857] shadow-lg">
+              <motion.div
+                animate={shouldReduceMotion ? undefined : { y: [0, 8, 0] }}
+                transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute bottom-5 left-0 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#064E3B]/10 bg-white text-[#047857] shadow-lg"
+              >
                 <Sprout size={32} />
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 
         {/* Services Introduction */}
         <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-2xl text-center"
+          >
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">
               What We Collect
             </span>
@@ -161,7 +226,7 @@ export default function ServicesPage() {
               EcoLoop. Each category includes its collection details
               and available pickup options.
             </p>
-          </div>
+          </motion.div>
         </section>
 
         {/* Dynamic Services */}
@@ -200,15 +265,24 @@ export default function ServicesPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((category) => {
+              {categories.map((category, idx) => {
                 const imageUrl = resolveCategoryImageUrl(
                   category.imageUrl
                 );
 
                 return (
-                  <div
+                  <motion.div
                     key={category.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#064E3B]/10 bg-white shadow-sm shadow-[#064E3B]/5 transition-all duration-300 hover:-translate-y-1 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 0.45,
+                      delay: shouldReduceMotion ? 0 : Math.min(idx * 0.06, 0.36),
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -5 }}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#064E3B]/10 bg-white shadow-sm shadow-[#064E3B]/5 transition-colors duration-300 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10"
                   >
                     {/* Service Image */}
                     <div className="relative aspect-[16/10] overflow-hidden bg-[#D1FAE5]">
@@ -274,18 +348,19 @@ export default function ServicesPage() {
 
                       {/* Request Button */}
                       <div className="mt-auto border-t border-[#064E3B]/10 pt-5">
-                        <button
+                        <motion.button
+                          whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                           onClick={() =>
                             handleRequestPickup(category.id)
                           }
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-[#065F46]"
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#065F46]"
                         >
                           Request Pickup
                           <ArrowRight size={16} />
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -294,12 +369,24 @@ export default function ServicesPage() {
 
         {/* Bottom CTA */}
         <section className="px-4 pb-20 sm:px-6">
-          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#064E3B] px-6 py-12 text-center shadow-lg sm:px-12 sm:py-16">
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.97, y: 18 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#064E3B] px-6 py-12 text-center shadow-lg sm:px-12 sm:py-16"
+          >
             <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/5" />
             <div className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#B8E368]/10" />
 
             <div className="relative">
-              <Leaf className="mx-auto h-9 w-9 text-[#B8E368]" />
+              <motion.div
+                animate={shouldReduceMotion ? undefined : { y: [0, -5, 0] }}
+                transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+                className="inline-block"
+              >
+                <Leaf className="mx-auto h-9 w-9 text-[#B8E368]" />
+              </motion.div>
 
               <h2 className="mt-5 text-2xl font-bold text-white sm:text-4xl">
                 Ready to Manage Your Waste Responsibly?
@@ -310,15 +397,18 @@ export default function ServicesPage() {
                 your waste pickup with EcoLoop.
               </p>
 
-              <button
+              <motion.button
+                whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.02 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 360, damping: 24 }}
                 onClick={() => handleRequestPickup()}
-                className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#B8E368] px-6 py-3 text-sm font-bold text-[#064E3B] transition-all duration-300 hover:-translate-y-1 hover:bg-white"
+                className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#B8E368] px-6 py-3 text-sm font-bold text-[#064E3B] transition-colors duration-200 hover:bg-white"
               >
                 Request Waste Pickup
                 <ArrowRight size={17} />
-              </button>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 

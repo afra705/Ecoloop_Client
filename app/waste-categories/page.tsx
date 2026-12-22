@@ -3,6 +3,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
@@ -24,8 +30,11 @@ import {
 } from "@/lib/categories-api";
 import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
 export default function WasteCategoriesPage() {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const { data: session } = authClient.useSession();
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -119,47 +128,70 @@ export default function WasteCategoriesPage() {
     : categories;
 
   return (
-    <div className="min-h-screen bg-[#ECFDF5] text-[#064E3B]">
-      <Navbar />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#ECFDF5] text-[#064E3B]">
+        <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <section className="mx-auto max-w-3xl text-center">
-          <Badge>
-            <Leaf className="h-3.5 w-3.5" />
-            <span>Waste Categories</span>
-          </Badge>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#064E3B] sm:text-4xl">
-            All Active Waste Categories
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#065F46]/85 sm:text-base">
-            Explore accepted materials, transparent per-kilogram collection
-            rates, and schedule a verified pickup directly from any category.
-          </p>
-        </section>
+        <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: EASE_OUT }}
+            className="mx-auto max-w-3xl text-center"
+          >
+            <Badge>
+              <Leaf className="h-3.5 w-3.5" />
+              <span>Waste Categories</span>
+            </Badge>
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#064E3B] sm:text-4xl">
+              All Active Waste Categories
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#065F46]/85 sm:text-base">
+              Explore accepted materials, transparent per-kilogram collection
+              rates, and schedule a verified pickup directly from any category.
+            </p>
+          </motion.section>
 
-        {!isLoading && !errorMessage && categories.length > 0 && (
-          <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-[#064E3B]/10 bg-white p-3.5 shadow-sm shadow-[#064E3B]/5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#064E3B]">
-              <span className="inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
-              <span>
-                Showing {filteredCategories.length} of {categories.length}{" "}
-                active {categories.length === 1 ? "category" : "categories"}
-              </span>
-            </div>
+          {!isLoading && !errorMessage && categories.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.12, ease: EASE_OUT }}
+              className="mt-8 flex flex-col gap-3 rounded-2xl border border-[#064E3B]/10 bg-white p-3.5 shadow-sm shadow-[#064E3B]/5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#064E3B]">
+                <motion.span
+                  animate={
+                    shouldReduceMotion
+                      ? undefined
+                      : { scale: [1, 1.35, 1], opacity: [0.75, 1, 0.75] }
+                  }
+                  transition={{
+                    duration: 2.2,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="inline-flex h-2 w-2 rounded-full bg-[#10B981]"
+                />
+                <span>
+                  Showing {filteredCategories.length} of {categories.length}{" "}
+                  active {categories.length === 1 ? "category" : "categories"}
+                </span>
+              </div>
 
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#065F46]/55" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search category or item..."
-                aria-label="Search waste categories"
-                className="w-full rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/40 py-2 pr-3 pl-9 text-xs text-[#064E3B] placeholder:text-[#065F46]/55 focus:border-[#047857] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-        )}
+              <div className="relative w-full sm:w-72">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#065F46]/55" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search category or item..."
+                  aria-label="Search waste categories"
+                  className="w-full rounded-xl border border-[#064E3B]/15 bg-[#ECFDF5]/40 py-2 pr-3 pl-9 text-xs text-[#064E3B] placeholder:text-[#065F46]/55 focus:border-[#047857] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </motion.div>
+          )}
 
         <section className="mt-8 sm:mt-10">
           {isLoading ? (
@@ -215,7 +247,7 @@ export default function WasteCategoriesPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredCategories.map((category) => {
+              {filteredCategories.map((category, index) => {
                 const imgSrc = resolveCategoryImageUrl(category.imageUrl);
                 const examples = Array.isArray(category.examples)
                   ? category.examples.filter(
@@ -228,10 +260,21 @@ export default function WasteCategoriesPage() {
                   examples.length > 3 ? examples.length - 3 : 0;
 
                 return (
-                  <Card
+                  <motion.div
                     key={category.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#064E3B]/12 bg-white shadow-sm shadow-[#064E3B]/5 transition-all duration-300 hover:-translate-y-1 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10"
+                    layout={!shouldReduceMotion}
+                    initial={{ opacity: 0, y: 26, scale: 0.97 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.12 }}
+                    transition={{
+                      duration: 0.48,
+                      delay: Math.min((index % 3) * 0.08, 0.24),
+                      ease: EASE_OUT,
+                    }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -6 }}
+                    className="flex h-full"
                   >
+                    <Card className="group flex w-full flex-col overflow-hidden rounded-2xl border border-[#064E3B]/12 bg-white shadow-sm shadow-[#064E3B]/5 transition-colors duration-300 hover:border-[#047857]/30 hover:shadow-xl hover:shadow-[#064E3B]/10">
                     {/* Card Media */}
                     <div
                       id={category.id}
@@ -328,25 +371,38 @@ export default function WasteCategoriesPage() {
                       {/* Pinned Action Footer */}
                       <div className="mt-auto pt-5">
                         <div className="grid grid-cols-2 gap-2.5 border-t border-[#064E3B]/10 pt-4">
-                          <button
+                          <motion.button
                             type="button"
+                            whileHover={
+                              shouldReduceMotion ? undefined : { scale: 1.02 }
+                            }
+                            whileTap={
+                              shouldReduceMotion ? undefined : { scale: 0.97 }
+                            }
                             onClick={() => setSelectedCategory(category)}
                             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#064E3B] transition-colors hover:border-[#047857]/30 hover:bg-[#ECFDF5]"
                           >
                             <span>Learn More</span>
-                          </button>
-                          <button
+                          </motion.button>
+                          <motion.button
                             type="button"
+                            whileHover={
+                              shouldReduceMotion ? undefined : { scale: 1.02 }
+                            }
+                            whileTap={
+                              shouldReduceMotion ? undefined : { scale: 0.97 }
+                            }
                             onClick={() => handleRequestPickup(category.id)}
                             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#065F46]"
                           >
                             <span>Request Pickup</span>
                             <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
+                  </motion.div>
                 );
               })}
             </div>
@@ -355,9 +411,22 @@ export default function WasteCategoriesPage() {
       </main>
 
       {/* Category Details Modal */}
-      {selectedCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/45 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#064E3B]/15 bg-white shadow-2xl">
+      <AnimatePresence>
+        {selectedCategory && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/45 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ type: "spring", stiffness: 340, damping: 26 }}
+              className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#064E3B]/15 bg-white shadow-2xl"
+            >
             <div className="flex items-center justify-between border-b border-[#064E3B]/10 px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <Badge>Active Category</Badge>
@@ -458,9 +527,10 @@ export default function WasteCategoriesPage() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 3-Step Request Pickup Modal */}
       <RequestPickupModal
@@ -469,6 +539,7 @@ export default function WasteCategoriesPage() {
         onClose={() => setIsPickupModalOpen(false)}
       />
       <Footer />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
