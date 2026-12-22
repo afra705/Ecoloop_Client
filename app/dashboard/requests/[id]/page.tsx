@@ -7,15 +7,22 @@ import {
   AlertCircle,
   ArrowLeft,
   Calendar,
+  CalendarCheck2,
   CheckCircle2,
   Clock,
   CreditCard,
   DollarSign,
+  ExternalLink,
+  FileText,
   Loader2,
+  Mail,
   MapPin,
+  Phone,
   Receipt,
   Recycle,
+  Scale,
   Tags,
+  Truck,
   X,
   XCircle,
 } from "lucide-react";
@@ -234,8 +241,27 @@ function CustomerRequestDetailsContent() {
                 </div>
               )}
 
-              {/* Pickup Details */}
-              <dl className="grid grid-cols-1 gap-4 rounded-2xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs sm:grid-cols-3">
+              {request.status === "REJECTED" && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-red-200/80 bg-red-50/70 px-4 py-3 text-xs text-red-800">
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <div>
+                    <p className="font-semibold">
+                      Collection Request Rejected
+                      {request.rejectedBy?.at
+                        ? ` on ${new Date(request.rejectedBy.at).toLocaleString()}`
+                        : ""}
+                    </p>
+                    {request.rejectionReason && (
+                      <p className="mt-0.5 text-red-700/90">
+                        Reason: {request.rejectionReason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Pickup & Schedule Details */}
+              <dl className="grid grid-cols-1 gap-4 rounded-2xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <dt className="flex items-center gap-1 font-medium text-[#065F46]/75">
                     <MapPin className="h-3.5 w-3.5 text-[#047857]" />
@@ -252,21 +278,65 @@ function CustomerRequestDetailsContent() {
                 <div>
                   <dt className="flex items-center gap-1 font-medium text-[#065F46]/75">
                     <Calendar className="h-3.5 w-3.5 text-[#047857]" />
-                    <span>Preferred Date</span>
+                    <span>Preferred Date &amp; Time</span>
                   </dt>
                   <dd className="mt-1 font-semibold text-[#064E3B]">
                     {request.preferredDate}
+                  </dd>
+                  <dd className="mt-0.5 text-[#065F46]/85">
+                    {request.timeSlot}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="flex items-center gap-1 font-medium text-[#065F46]/75">
-                    <Clock className="h-3.5 w-3.5 text-[#047857]" />
-                    <span>Time Slot</span>
+                    <CalendarCheck2 className="h-3.5 w-3.5 text-[#047857]" />
+                    <span>Scheduled Pickup Date</span>
                   </dt>
-                  <dd className="mt-1 font-semibold text-[#064E3B]">
-                    {request.timeSlot}
-                  </dd>
+                  {request.confirmedDate ? (
+                    <>
+                      <dd className="mt-1 font-semibold text-[#047857]">
+                        {request.confirmedDate}
+                      </dd>
+                      <dd className="mt-0.5 text-[#065F46]/85">
+                        {request.confirmedTimeSlot || request.timeSlot}
+                      </dd>
+                    </>
+                  ) : (
+                    <dd className="mt-1 text-[#065F46]/70">
+                      Pending operator schedule
+                    </dd>
+                  )}
+                </div>
+
+                <div>
+                  <dt className="flex items-center gap-1 font-medium text-[#065F46]/75">
+                    <Truck className="h-3.5 w-3.5 text-[#047857]" />
+                    <span>Assigned Operator</span>
+                  </dt>
+                  {request.assignedOperator ? (
+                    <>
+                      <dd className="mt-1 font-semibold text-[#064E3B]">
+                        {request.assignedOperator.name}
+                      </dd>
+                      <dd className="mt-0.5 flex items-center gap-1 text-[#065F46]/85">
+                        <Mail className="h-3 w-3 shrink-0 text-[#047857]" />
+                        <span className="truncate">
+                          {request.assignedOperator.email}
+                        </span>
+                      </dd>
+                      {request.assignedOperator.phone && (
+                        <dd className="mt-0.5 flex items-center gap-1 text-[#065F46]/85">
+                          <Phone className="h-3 w-3 shrink-0 text-[#047857]" />
+                          <span>{request.assignedOperator.phone}</span>
+                        </dd>
+                      )}
+                    </>
+                  ) : (
+                    <dd className="mt-1 text-[#065F46]/70">
+                      Awaiting admin assignment
+                    </dd>
+                  )}
                 </div>
               </dl>
 
@@ -279,14 +349,16 @@ function CustomerRequestDetailsContent() {
                 </div>
               )}
 
-              {/* Saved Category Snapshots */}
+              {/* Waste Categories (Estimated & Actual Collected Weights) */}
               <div>
                 <h4 className="mb-3 text-xs font-semibold tracking-wider text-[#065F46]/75 uppercase">
-                  Estimated Waste Categories (Saved Price Snapshots)
+                  Waste Categories &amp; Collected Weights
                 </h4>
                 <div className="divide-y divide-[#064E3B]/10 rounded-2xl border border-[#064E3B]/10">
                   {request.items.map((item) => {
                     const img = item.wasteImageUrl || item.categoryImage;
+                    const hasActualWeight =
+                      typeof item.actualWeightKg === "number";
                     return (
                       <div
                         key={item.categoryId}
@@ -312,6 +384,14 @@ function CustomerRequestDetailsContent() {
                               Estimated: {item.estimatedWeightKg} kg × $
                               {item.pricePerKg.toFixed(2)} / kg
                             </p>
+                            {hasActualWeight && (
+                              <p className="mt-0.5 inline-flex items-center gap-1 rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
+                                <Scale className="h-3 w-3" />
+                                <span>
+                                  Actual Collected: {item.actualWeightKg} kg
+                                </span>
+                              </p>
+                            )}
                             {item.description && (
                               <p className="mt-0.5 text-xs text-[#065F46]/70">
                                 {item.description}
@@ -320,23 +400,134 @@ function CustomerRequestDetailsContent() {
                           </div>
                         </div>
 
-                        <p className="text-sm font-bold text-[#064E3B]">
-                          ${item.estimatedFee.toFixed(2)} USD
-                        </p>
+                        <div className="text-left sm:text-right">
+                          <p className="text-sm font-bold text-[#064E3B]">
+                            ${item.estimatedFee.toFixed(2)} USD
+                          </p>
+                          <p className="text-[11px] text-[#065F46]/70">
+                            Estimated subtotal
+                          </p>
+                        </div>
                       </div>
                     );
                   })}
 
-                  <div className="flex items-center justify-between bg-[#ECFDF5]/60 p-4">
-                    <span className="text-xs font-semibold text-[#065F46]">
-                      Total Estimated Fee ({request.totalEstimatedWeightKg} kg)
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#ECFDF5]/60 p-4">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-semibold text-[#065F46]">
+                        Total Estimated Fee ({request.totalEstimatedWeightKg} kg)
+                      </p>
+                      {(request.collection?.totalActualWeightKg !== undefined ||
+                        typeof request.actualWeightKg === "number") && (
+                        <p className="text-xs font-semibold text-[#047857]">
+                          Total Actual Collected Weight:{" "}
+                          {request.collection?.totalActualWeightKg ??
+                            request.actualWeightKg}{" "}
+                          kg
+                        </p>
+                      )}
+                    </div>
                     <span className="text-base font-bold text-[#064E3B]">
                       ${request.totalEstimatedFee.toFixed(2)} USD
                     </span>
                   </div>
                 </div>
               </div>
+
+              {/* Waste Collection Record & Notes */}
+              {(request.collection ||
+                typeof request.actualWeightKg === "number") && (
+                <div>
+                  <h4 className="mb-3 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#065F46]/75 uppercase">
+                    <Scale className="h-3.5 w-3.5 text-[#047857]" />
+                    <span>Waste Collection Record</span>
+                  </h4>
+
+                  <div className="rounded-2xl border border-[#064E3B]/15 bg-[#ECFDF5]/35 p-4 text-xs">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div>
+                        <p className="font-medium text-[#065F46]/75">
+                          Collection Date
+                        </p>
+                        <p className="mt-1 font-semibold text-[#064E3B]">
+                          {request.collection?.collectionDate ||
+                            (request.collection?.collectedAt
+                              ? new Date(
+                                  request.collection.collectedAt
+                                ).toLocaleDateString()
+                              : "Recorded")}
+                        </p>
+                        {request.collection?.collectedAt && (
+                          <p className="mt-0.5 text-[11px] text-[#065F46]/70">
+                            Logged{" "}
+                            {new Date(
+                              request.collection.collectedAt
+                            ).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="font-medium text-[#065F46]/75">
+                          Actual Collected Weight
+                        </p>
+                        <p className="mt-1 text-sm font-bold text-[#047857]">
+                          {request.collection?.totalActualWeightKg ??
+                            request.actualWeightKg}{" "}
+                          kg
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="font-medium text-[#065F46]/75">
+                          Collected By
+                        </p>
+                        <p className="mt-1 font-semibold text-[#064E3B]">
+                          {request.collection?.collectedBy?.name ??
+                            request.assignedOperator?.name ??
+                            "Assigned Operator"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 border-t border-[#064E3B]/10 pt-3">
+                      <p className="flex items-center gap-1.5 font-medium text-[#065F46]/80">
+                        <FileText className="h-3.5 w-3.5 text-[#047857]" />
+                        <span>Collection Notes</span>
+                      </p>
+                      <p className="mt-1 leading-relaxed text-[#064E3B]">
+                        {request.collection?.notes?.trim()
+                          ? request.collection.notes
+                          : "No additional collection notes recorded by the operator."}
+                      </p>
+                    </div>
+
+                    {request.collection?.proofImageUrl && (
+                      <div className="mt-4 border-t border-[#064E3B]/10 pt-3">
+                        <p className="mb-2 font-medium text-[#065F46]/80">
+                          Collection Proof Image
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <img
+                            src={request.collection.proofImageUrl}
+                            alt="Waste collection proof"
+                            className="h-20 w-28 rounded-xl border border-[#064E3B]/15 object-cover"
+                          />
+                          <a
+                            href={request.collection.proofImageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
+                          >
+                            <span>View Proof Image</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Final Collection Fee (USD) */}
               <div>

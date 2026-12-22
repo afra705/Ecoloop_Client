@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { MotionConfig, motion, useReducedMotion, type Variants } from "framer-motion";
+import { authClient } from "@/lib/auth-client";
+import { getRole, ROLE_DASHBOARD_MAP } from "@/lib/roles";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -100,6 +102,17 @@ function RecycleIcon({ className }: { className?: string }) {
 
 export function Banner() {
   const shouldReduceMotion = useReducedMotion();
+  const { data: session } = authClient.useSession();
+
+  const requestPickupHref = (() => {
+    if (!session?.user) {
+      return "/sign-in";
+    }
+    const role = getRole(session.user);
+    return role === "customer"
+      ? "/dashboard/request-pickup"
+      : ROLE_DASHBOARD_MAP[role];
+  })();
 
   return (
     <MotionConfig reducedMotion="user">
@@ -212,7 +225,7 @@ export function Banner() {
                 className="inline-flex"
               >
                 <Link
-                  href="/sign-in"
+                  href={requestPickupHref}
                   className="inline-flex items-center gap-2.5 rounded-xl bg-[#B8E368] px-6 py-3.5 text-sm font-semibold text-[#14532D] shadow-lg shadow-black/20 transition-colors duration-200 hover:bg-[#c6eb7e]"
                 >
                   <span>Request a Pickup</span>

@@ -25,7 +25,6 @@ const quickLinks = [
   { label: "About Us", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Categories", href: "/waste-categories" },
-  { label: "Pricing", href: "/pricing" },
   { label: "Request Pickup", href: "/dashboard/request-pickup" },
 ];
 
@@ -63,7 +62,13 @@ export function Footer() {
       .then((data) => {
         if (!isCancelled) {
           setCategories(
-            data.filter((item) => item.status === "active").slice(0, 5)
+            data
+              .filter(
+                (item) =>
+                  item.status === "active" &&
+                  item.name.trim().toLowerCase() !== "metal waste"
+              )
+              .slice(0, 4)
           );
         }
       })
@@ -237,38 +242,21 @@ export function Footer() {
                     </motion.li>
                   ))
                 ) : (
-                  <>
-                    <motion.li
-                      whileHover={shouldReduceMotion ? undefined : { x: 4 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 360,
-                        damping: 24,
-                      }}
+                  <motion.li
+                    whileHover={shouldReduceMotion ? undefined : { x: 4 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 360,
+                      damping: 24,
+                    }}
+                  >
+                    <Link
+                      href="/waste-categories"
+                      className="text-white/80 transition-colors hover:text-[#B8E368]"
                     >
-                      <Link
-                        href="/waste-categories"
-                        className="text-white/80 transition-colors hover:text-[#B8E368]"
-                      >
-                        Active Waste Categories
-                      </Link>
-                    </motion.li>
-                    <motion.li
-                      whileHover={shouldReduceMotion ? undefined : { x: 4 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 360,
-                        damping: 24,
-                      }}
-                    >
-                      <Link
-                        href="/pricing"
-                        className="text-white/80 transition-colors hover:text-[#B8E368]"
-                      >
-                        Category Pricing Rates
-                      </Link>
-                    </motion.li>
-                  </>
+                      Active Waste Categories
+                    </Link>
+                  </motion.li>
                 )}
 
                 <motion.li
