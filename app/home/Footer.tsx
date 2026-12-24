@@ -296,7 +296,7 @@ export function Footer() {
                     href="mailto:support@ecoloop.com"
                     className="transition-colors hover:text-[#B8E368]"
                   >
-                    support@ecoloop.com
+                    info@ecoloop.com
                   </a>
                 </li>
 
@@ -309,7 +309,7 @@ export function Footer() {
                     href="tel:+15552348910"
                     className="transition-colors hover:text-[#B8E368]"
                   >
-                    +1 (555) 234-0000
+                    +1 (555) 000-0000
                   </a>
                 </li>
 
